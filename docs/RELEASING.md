@@ -79,11 +79,13 @@ Deck runs. The macOS depot must be the signed and notarized app.
 Steamworks itself is not built in. Steam Cloud can still sync saves by folder (Auto-Cloud): `TrustTheCookie` under
 `WinAppDataRoaming`, `MacAppSupport` and `LinuxXdgDataHome`, files `*.json`.
 
-**AI content.** The current art was made with an image generator, and Valve requires that to be disclosed in the Content Survey under
-"Pre-generated", for the game and for the store page images. The text is public. A starting point, to be kept true:
+**AI content.** The current art was made with an image generator, and the music and sounds were composed and mixed by code an AI agent
+wrote. Valve requires that to be disclosed in the Content Survey under "Pre-generated", for the game and for the store page images.
+The text is public. A starting point, to be kept true:
 
-> The illustrations, sprites and icons were made with an AI image generator during development, then selected, edited and arranged by
-> the developer. The game does not generate anything with AI while it runs.
+> The illustrations, sprites and icons were made with an AI image generator during development. The music and sound effects were
+> composed and mixed with AI-written code, from free recordings and synthesis. The game does not generate anything with AI while it
+> runs.
 
 ## Not automated
 
