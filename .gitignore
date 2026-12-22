@@ -1,0 +1,6 @@
+.DS_Store
+/build/
+/game/.godot/
+/game/android/
+*.translation
+__pycache__/

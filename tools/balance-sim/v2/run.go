@@ -75,6 +75,7 @@ type Run struct {
 	Immortal      bool    // tuning mode: failed days do not end the run
 	TargetP       float64 // test mode: set each day's target so the estimated clear chance is this
 	Gift, GiftDay int     // test mode: install this fortune for free after GiftDay
+	Hook          func(g *Run, stage string) // called before ("dawn") and after ("dusk") every day; nil when unused
 }
 
 type DayRec struct {
@@ -411,10 +412,20 @@ func r10(cash int) int { return min(2+cash/K.R10per, K.R10cap) }
 
 func seedOf(g *Run) int64 { return g.Rng.Int63() }
 
+func (g *Run) hook(d int, stage string) {
+	if g.Hook != nil {
+		g.Day = d
+		g.Hook(g, stage)
+	}
+}
+
 func (g *Run) Play() (won bool, reached int) {
 	g.firstFortune()
 	for d := 1; d <= 12; d++ {
-		if !g.PlayDay(d) {
+		g.hook(d, "dawn")
+		ok := g.PlayDay(d)
+		g.hook(d, "dusk")
+		if !ok {
 			if !g.Immortal {
 				return false, d
 			}
