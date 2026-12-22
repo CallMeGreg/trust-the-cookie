@@ -5,7 +5,7 @@ extends Sheet
 const RULES := [
 	["Crack", "Add a cookie to the meal. It can't be taken back."],
 	["Box", "Keep one cookie for later. It waits through meals and overnight, and can be cracked on any plate."],
-	["Send back", "Swap the whole plate for three new cookies. The box stays as it is."],
+	["Send back", "Swap the whole plate for three new cookies, before cracking. The box goes back to what it held when the plate came."],
 	["Meal", "Five cracked cookies. Up to three meals add up to the day's target."],
 	["Hit", "A cracked cookie whose number is on your ticket."],
 	["Heat", "What a hit on that number adds to Ticket."],

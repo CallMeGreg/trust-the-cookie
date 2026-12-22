@@ -18,6 +18,8 @@ var _layers := {}
 var _beds := {}  # ambience name -> player
 var _roll := AudioStreamPlayer.new()
 var _gains := {}
+var _hushed := false
+var _cue := 0  # delayed sounds belong to a cue; skipping ahead drops the ones still waiting
 
 
 func _ready() -> void:
@@ -35,6 +37,9 @@ func _ready() -> void:
 		add_child(p)
 	_roll.bus = &"Effects"
 	add_child(_roll)
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -1.0
+	AudioServer.add_bus_effect(0, limiter)
 	_load_gains()
 	App.settings.changed.connect(func(key: String) -> void: if key in ["sound", "music"]: _apply_volumes())
 	_apply_volumes()
@@ -88,10 +93,13 @@ func _stream(name: String, loop := false) -> AudioStream:
 
 func play(name: String, gain := 0.0, pitch := 1.0, delay := 0.0) -> void:
 	var s := _stream(name)
-	if s == null:
+	if s == null or _hushed:
 		return
 	if delay > 0.0:
-		get_tree().create_timer(delay).timeout.connect(play.bind(name, gain, pitch))
+		var cue := _cue
+		get_tree().create_timer(delay).timeout.connect(func() -> void:
+			if cue == _cue:
+				play(name, gain, pitch))
 		return
 	var p := _voices[_next]
 	_next = (_next + 1) % VOICES
@@ -101,6 +109,13 @@ func play(name: String, gain := 0.0, pitch := 1.0, delay := 0.0) -> void:
 	p.play()
 
 
+## While a skipped animation runs to its end, every sound along the way would land at once. Silence them.
+func hush(on: bool) -> void:
+	_hushed = on
+	if on:
+		_cue += 1
+
+
 ## One of several recordings, never pitched exactly the same twice.
 func play_any(name: String, count: int, gain := 0.0, spread := 0.04, delay := 0.0) -> void:
 	play("%s_%d" % [name, 1 + randi() % count], gain, 1.0 + randf_range(-spread, spread), delay)
@@ -108,11 +123,14 @@ func play_any(name: String, count: int, gain := 0.0, spread := 0.04, delay := 0.
 
 ## Each cookie in a meal is one note higher; a lucky one rings a small bell on top.
 func crack(index: int, hit: bool) -> void:
+	var was := _hushed
+	_hushed = false  # the crack is never skipped
 	play_any("snap", 5)
 	play("note_%d" % (index + 1), 0.0, 1.0, 0.03)
 	play_any("crumble", 3, 0.0, 0.08, 0.05)
 	if hit:
 		play("hit_%d" % (index + 1), 0.0, 1.0, 0.07)
+	_hushed = was
 
 
 func roll(on: bool) -> void:

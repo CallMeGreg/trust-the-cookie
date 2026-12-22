@@ -33,7 +33,7 @@ static func scripted_plate(s: RunState) -> Array:
 		match s.meal.size():
 			0: return [[7, 1], [20, 1], [33, 0]]
 			1: return [[16, 1], [27, 1], [35, 1]]
-			2: return [[13, 0], [8, 0], [29, 0]] if _has(s, 7) else [[13, 0], [7, 1], [29, 0]]
+			2: return [[13, 0], [8, 0], [29, 0]] if _has(s, 7) else [[13, 0], [7, 0], [29, 0]]
 			3: return [[18, 1], [11, 0], [30, 1]]
 			4: return _two_futures(s)
 	elif s.day == 2 and s.plates == 0:

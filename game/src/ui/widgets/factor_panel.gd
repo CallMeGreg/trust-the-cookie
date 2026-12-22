@@ -20,9 +20,9 @@ func _init() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
 
 
-func show_result(r: ScoreResult, is_preview := false, animate := true) -> void:
+func show_result(r: ScoreResult, is_preview := false, animate := true, caption_ := "") -> void:
 	preview = is_preview
-	caption = "if cracked" if is_preview else "this meal"
+	caption = caption_ if caption_ != "" else ("if cracked" if is_preview else "this meal")
 	_final_text = r.final_text()
 	var next: Array[float] = [r.base, r.pattern, r.ticket, float(r.final_num) / r.final_den, r.luck]
 	accessibility_name = "Base %d times Pattern %d times Ticket %d%s equals %d Luck %s" % [r.base, r.pattern, r.ticket,
@@ -77,7 +77,12 @@ func _draw() -> void:
 		while s > 10 and Draw.width(text, s, Style.Face.BLACK) > room:
 			s -= 1
 		Draw.text(self, Vector2(x, top - 2.0 * _bump[i]), text, s, Style.Face.BLACK, color)
-		Draw.text(self, Vector2(x, low), NAMES[i] if i < 4 else caption, Style.px(11.5), Style.Face.SANS, Style.CREAM_SOFT)
+		var lw := Draw.text(self, Vector2(x, low), NAMES[i] if i < 4 else caption, Style.px(11.5), Style.Face.SANS, Style.CREAM_SOFT)
+		if i < 4:  # a dotted rule under a word means it can be tapped
+			var dot := x - lw / 2.0
+			while dot < x + lw / 2.0:
+				draw_rect(Rect2(dot, low + Style.px(11.5) * 0.62, 1.4, 1.2), Color(Style.GOLD, 0.6))
+				dot += 3.6
 	var signs: Array = [[0, 1, "×"], [1, 2, "×"], [2, 4, "="]] if not has_final else [[0, 1, "×"], [1, 2, "×"], [2, 3, "×"], [3, 4, "="]]
 	for g: Array in signs:
 		var mid := (columns[g[0]] + columns[g[1]]) / 2.0 * size.x - (8.0 if g[1] == 4 else 0.0)

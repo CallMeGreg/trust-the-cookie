@@ -69,8 +69,8 @@ func show_item(id_: int, price_: int, sold_: bool, affordable_: bool, blocked :=
 	_text.modulate.a = 0.4 if sold else 1.0
 	_price.visible = not sold
 	_price.set_text("free" if price == 0 else Style.money(price))
-	_price.fill = Style.JADE_LIGHT if price == 0 else (Style.GOLD if affordable else Color("6d5636"))
-	_price.ink = Color("062a20") if price == 0 else (Color("2a1409") if affordable else Color("2a1a10"))
+	_price.fill = Style.PAPER if price == 0 else (Style.GOLD if affordable else Color("6d5636"))
+	_price.ink = Style.INK if price == 0 else (Color("2a1409") if affordable else Color("2a1a10"))
 	_place()
 	queue_redraw()
 

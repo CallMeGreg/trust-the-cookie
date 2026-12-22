@@ -28,6 +28,7 @@ const LIST_FIELDS: PackedStringArray = [
 	"slips", "seen",
 ]
 
+var run_id := ""  # names this run in the journal, so its result can never be counted twice
 var seed_text := ""
 var seed_value := 0
 var seat := 1
@@ -132,7 +133,7 @@ func hottest_number() -> int:
 
 
 func to_dict() -> Dictionary:
-	var d := {"version": Content.VERSION, "seed_text": seed_text, "lesson": lesson, "order_done": order_done,
+	var d := {"version": Content.VERSION, "run_id": run_id, "seed_text": seed_text, "lesson": lesson, "order_done": order_done,
 		"free_order": free_order, "gave_up": gave_up, "written": written}
 	for key in INT_FIELDS:
 		d[key] = get(key)
@@ -152,6 +153,7 @@ static func from_dict(d: Dictionary) -> RunState:
 	if int(d.get("version", 0)) != Content.VERSION:
 		return null
 	var s := RunState.new()
+	s.run_id = str(d.get("run_id", ""))
 	s.seed_text = str(d.seed_text)
 	s.lesson = bool(d.lesson)
 	s.order_done = bool(d.order_done)

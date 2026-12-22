@@ -23,6 +23,8 @@ static func tween(node: Node) -> Tween:
 
 ## Jumps every running animation to its end.
 static func finish_all() -> void:
+	Sfx.hush(true)
+	Haptics.hushed = true
 	for i in 4:  # callbacks may start follow-up tweens
 		var batch := _live
 		_live = []
@@ -30,7 +32,9 @@ static func finish_all() -> void:
 			if t.is_valid() and t.get_loops_left() >= 0:
 				t.custom_step(60.0)
 		if _live.is_empty():
-			return
+			break
+	Sfx.hush(false)
+	Haptics.hushed = false
 
 
 static func enable(c: Control) -> void:

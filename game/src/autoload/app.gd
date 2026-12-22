@@ -45,6 +45,7 @@ func has_run() -> bool:
 
 
 func start(next: RunController) -> void:
+	next.s.run_id = "%d-%d" % [int(Time.get_unix_time_from_system()), randi()]
 	_attach(next)
 	profile.note_fortunes(run.s.seen)
 	_save()
@@ -81,6 +82,8 @@ func _resume() -> void:
 	var state := RunState.from_dict(data)
 	if state != null:
 		_attach(RunController.new(state))
+		if not has_run():
+			profile.record_run(state)  # in case the app died between the last move and the journal
 
 
 func _attach(next: RunController) -> void:
@@ -89,18 +92,20 @@ func _attach(next: RunController) -> void:
 
 
 func _on_committed(command: String) -> void:
-	_save()
 	var s := run.s
+	if not has_run() and command in ["next", "give_up"]:
+		profile.record_run(s)
+		if playtest:
+			playtest.run_done(s)
+	_save()
 	if command in ["take", "slip"]:
 		profile.note_fortunes(s.seen)
 	if command == "crack":
 		profile.note_crack(s.meal[-1] if not s.meal.is_empty() else s.meals[-1].cookies[-1])
-	if playtest and s.phase == RunState.Phase.SCORED and s.outcome != RunState.Outcome.NEXT_MEAL and command in ["crack", "keep", "leave"]:
-		playtest.day_done(s)
-	if s.phase in [RunState.Phase.OVER, RunState.Phase.WON] and command in ["next", "give_up"]:
-		profile.record_run(s)
-		if playtest:
-			playtest.run_done(s)
+	if s.phase == RunState.Phase.SCORED:
+		profile.save()  # the events seen during this meal
+		if playtest and s.outcome != RunState.Outcome.NEXT_MEAL:
+			playtest.day_done(s)
 	if command == "write":
 		profile.record_slip(s)
 

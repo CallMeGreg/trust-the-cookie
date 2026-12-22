@@ -10,6 +10,7 @@ const FALLBACK := {
 	Tap.SELECT: [8, 0.2], Tap.SUCCESS: [36, 0.7], Tap.WARNING: [30, 0.5],
 }
 
+var hushed := false
 var _native: Object
 
 
@@ -23,7 +24,7 @@ func on() -> bool:
 
 
 func tap(kind: Tap) -> void:
-	if not on():
+	if hushed or not on():
 		return
 	if _native:
 		_native.call("tap", kind)
@@ -39,12 +40,12 @@ func crack(hit: bool) -> void:
 		_native.call("transient", 0.9 if hit else 0.7, 0.85, 0.0)
 		_native.call("transient", 0.45 if hit else 0.25, 0.2, 0.05)
 	else:
-		tap(Tap.MEDIUM if hit else Tap.LIGHT)
+		Input.vibrate_handheld(FALLBACK[Tap.MEDIUM if hit else Tap.LIGHT][0], FALLBACK[Tap.MEDIUM if hit else Tap.LIGHT][1])
 
 
 ## Lucky Break: a long swell.
 func swell(seconds: float) -> void:
-	if not on():
+	if hushed or not on():
 		return
 	if _native:
 		_native.call("swell", seconds, 0.8)

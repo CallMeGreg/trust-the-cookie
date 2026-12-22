@@ -37,14 +37,14 @@ func add_action(b: Button) -> void:
 
 
 func _place() -> void:
-	_back.size = Vector2(44, 44)
-	_back.position = Vector2(-13, size.y / 2.0 - 22)
+	_back.size = Vector2(50, 50)
+	_back.position = Vector2(-16, size.y / 2.0 - 25)
 	_title.position = Vector2(26 if _back.visible else 0, 0)
 	_title.size = size
 	var right := size.x
 	if action:
-		action.size = Vector2(44, 44)
-		action.position = Vector2(size.x - 34, size.y / 2.0 - 22)
+		action.size = Vector2(50, 50)
+		action.position = Vector2(size.x - 37, size.y / 2.0 - 25)
 		right -= 42
 	if pill:
 		pill.size = pill.natural()

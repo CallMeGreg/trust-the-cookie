@@ -48,6 +48,6 @@ func _draw() -> void:
 
 static func _ring_box(color: Color, radius: float) -> StyleBoxFlat:
 	var s := Style.box(color, Color.TRANSPARENT, 0.0, radius)
-	s.shadow_color = Color(color, 0.42)
-	s.shadow_size = 5
+	s.shadow_color = Color(color, 0.3)
+	s.shadow_size = 3
 	return s

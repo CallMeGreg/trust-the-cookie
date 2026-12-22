@@ -11,6 +11,7 @@ var main: Main
 var run: RunController
 var _r: ScoreResult
 var _head: Label
+var _fast := GameButton.new("fast", GameButton.Look.DARK, "", "fast")
 var _title := Style.label("", 34, Style.Face.SERIF_BOLD, Style.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 var _subtitle := Style.label("", 15, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 var _art: BrokenCookie
@@ -27,6 +28,7 @@ var _sum := Style.label("", 13, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_AL
 var _go := GameButton.new("", GameButton.Look.PRIMARY)
 var _playing := false
 var _cleared := false
+var _deaf := false  # a double tap on the last cookie must not skip the sum as well
 
 
 func build() -> void:
@@ -37,15 +39,16 @@ func build() -> void:
 	_cleared = s.outcome == RunState.Outcome.CLEARED
 	_head = Style.label("Day %d · %s" % [s.day, Content.MEAL_NAMES[s.meal_index]], 16, Style.Face.BLACK)
 	var env := run.env()
+	var lit: Array = s.meals[-1].lit
 	for i in 5:
 		var m := MealSlip.new()
 		var c := s.meal[i]
-		m.show_cookie(c, env.is_hit(c), run.tag_interest() >> Cookie.tag(c) & 1 == 1, env.is_blank(c))
+		m.show_cookie(c, lit[i] == 1, run.tag_interest() >> Cookie.tag(c) & 1 == 1, env.is_blank(c))
 		_slips.append(m)
 	var hits: Array[int] = []
-	for c in s.meal:
-		if env.is_hit(c) and not hits.has(Cookie.num(c)):
-			hits.append(Cookie.num(c))
+	for i in 5:
+		if lit[i] == 1 and not hits.has(Cookie.num(s.meal[i])):
+			hits.append(Cookie.num(s.meal[i]))
 	_ticket.show_ticket(_before_growth(), hits, false)
 	var name_ := Content.patterns[_r.pattern_id].name
 	if _r.lucky_break:
@@ -90,6 +93,14 @@ func build() -> void:
 		RunState.Outcome.OVER:
 			_go.set_text_pair("Settle up")
 	_go.pressed.connect(advance)
+	_fast.custom_minimum_size = Vector2(44, 44)
+	_fast.visible = not App.settings.fast()
+	_fast.pressed.connect(func() -> void:
+		App.settings.set_value("speed", Settings.Speed.FAST)
+		_fast.visible = false
+		if _playing:
+			advance())
+	add_child(_fast)
 	accessibility_name = "%s. %s makes %d Luck." % [_title.text, _equation.text, _r.luck]
 
 
@@ -143,6 +154,7 @@ func arrange(area: Rect2, wide: bool) -> void:
 	var ts := minf(App.settings.text_scale(), 1.25)
 	_head.visible = wide
 	_embers.size = size
+	_place(_fast, area.end.x - 136.0, area.position.y - 7.0, 92, 44)
 	if wide:
 		_arrange_wide(area)
 		return
@@ -150,7 +162,7 @@ func arrange(area: Rect2, wide: bool) -> void:
 	var w := area.size.x
 	var top := area.position.y
 	_place(_head, x, top, w, 30)
-	var row := 27.0 * ts
+	var row := 27.0 * ts if App.settings.values.text_size < 2 else 50.0
 	var panel_h := 16.0 + _lines.size() * row
 	var button := 54.0
 	var fixed := 30.0 + 74.0 + 58.0 + panel_h + 26.0 + 64.0 + 15.0 + 40.0 * ts + button + 8.0 * 6.0
@@ -217,6 +229,12 @@ func _place_line(i: int, x: float, y: float, w: float, h: float) -> void:
 	var total: Label = _lines[i][2]
 	var tw := maxf(Draw.width(total.text, Style.px(18), Style.Face.BLACK), 34.0)
 	var nw := 66.0 * minf(App.settings.text_scale(), 1.25)
+	if h > 45.0:
+		_place(_lines[i][0], x, y, nw, h * 0.56)
+		_place(total, x + w - tw, y, tw, h * 0.56)
+		_place(_lines[i][1], x, y + h * 0.52, w, h * 0.42)
+		_lines[i][1].horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		return
 	_place(_lines[i][0], x, y, nw, h)
 	_place(_lines[i][1], x + nw, y, w - nw - tw - 26.0, h)
 	_place(total, x + w - tw, y, tw, h)
@@ -230,11 +248,15 @@ static func _place(c: Control, x: float, y: float, w: float, h: float) -> void:
 ## `from` holds where the five slips were on the table.
 func play(from: Array[Rect2], animate: bool) -> void:
 	_glow.modulate.a = 0.85 if _r.lucky_break else 0.0
-	if not animate:
+	if not animate or App.settings.fast():
 		_finish_goal(false)
 		_mark_members()
+		if animate:
+			_payoff()
+			Juice.pop(_total, 0.16, 0.3)
 		return
 	_playing = true
+	_rest(0.25)
 	var staged: Array[Control] = [_title, _subtitle, _ticket, _panel, _equation, _total, _goal, _sum, _go]
 	for row: Array in _lines:
 		staged.append_array([row[0], row[1], row[2]] as Array[Control])
@@ -245,14 +267,14 @@ func play(from: Array[Rect2], animate: bool) -> void:
 	for i in 5:
 		Juice.fly_from(_slips[i], from[i], 0.3, i * 0.015)
 	var t := Juice.tween(self)
-	t.tween_interval(0.24)
+	t.tween_interval(0.16)
 	t.tween_callback(func() -> void: _reveal(_ticket))
 	for i in 5:
 		t.tween_callback(_light.bind(i))
-		t.tween_interval(0.07)
+		t.tween_interval(0.045)
 	if _r.lucky_break:
 		t.tween_callback(_lucky_break)
-		t.tween_interval(1.15)
+		t.tween_interval(1.0)
 	else:
 		t.tween_callback(func() -> void:
 			_reveal(_title)
@@ -260,17 +282,17 @@ func play(from: Array[Rect2], animate: bool) -> void:
 	t.tween_callback(func() -> void: _reveal(_panel))
 	for i in _lines.size():
 		t.tween_callback(_land_factor.bind(i))
-		t.tween_interval(0.2)
+		t.tween_interval(0.15)
 	t.tween_callback(func() -> void: _reveal(_equation))
 	t.tween_callback(func() -> void:
 		_total.modulate.a = 1.0
 		Sfx.roll(true))
 	var roll := func(k: float) -> void: _total.text = Style.number(roundi(_r.luck * (1.0 - pow(1.0 - k, 3.0))))
-	t.tween_method(roll, 0.0, 1.0, 0.42)
+	t.tween_method(roll, 0.0, 1.0, 0.34)
 	t.tween_callback(_land_total)
-	t.tween_interval(0.12)
+	t.tween_interval(0.05)
 	t.tween_callback(_finish_goal.bind(true))
-	t.tween_interval(0.34)
+	t.tween_interval(0.2)
 	t.tween_callback(func() -> void:
 		_reveal(_go)
 		_playing = false)
@@ -297,7 +319,11 @@ func _mark_members() -> void:
 func _land_factor(i: int) -> void:
 	for l: Label in _lines[i]:
 		_reveal(l)
-	Juice.pop(_lines[i][2], 0.3, 0.26)
+	var total: Label = _lines[i][2]
+	if i < 3:
+		var value := total.text.to_int()
+		Juice.tween(self).tween_method(func(k: float) -> void: total.text = str(roundi(value * k)), 0.0, 1.0, 0.13)
+	Juice.pop(total, 0.3, 0.26)
 	Sfx.play("score_tick_%d" % mini(i + 1, 3), 0.0, 1.0 if i < 3 else 1.12)
 	Haptics.tap(Haptics.Tap.LIGHT)
 	if i == 1:
@@ -327,9 +353,21 @@ func _land_total() -> void:
 	Sfx.roll(false)
 	_total.text = Style.number(_r.luck)
 	Juice.pop(_total, 0.16, 0.34)
+	_payoff()
+
+
+## The one sound and touch that must always land, also when the telling is skipped.
+func _payoff() -> void:
 	Sfx.duck(-4.0, 0.9)
 	Sfx.play("score_chord_big" if _cleared else "score_chord")
-	Haptics.tap(Haptics.Tap.HEAVY if _cleared else Haptics.Tap.MEDIUM)
+	if _cleared:
+		Sfx.play("bell_counter", 0.0, 1.0, 0.16)
+	Haptics.tap(Haptics.Tap.SUCCESS if _cleared else Haptics.Tap.MEDIUM)
+
+
+func _rest(seconds: float) -> void:
+	_deaf = true
+	get_tree().create_timer(seconds).timeout.connect(func() -> void: _deaf = false)
 
 
 func _finish_goal(animate: bool) -> void:
@@ -348,8 +386,6 @@ func _finish_goal(animate: bool) -> void:
 		_go.modulate.a = 1.0
 		return
 	if _cleared:
-		Sfx.play("bell_counter", 0.0, 1.0, 0.12)
-		Haptics.tap(Haptics.Tap.SUCCESS)
 		Juice.shake(_panel, 1.6, 0.12)
 	elif s.outcome == RunState.Outcome.OVER:
 		Sfx.music("")
@@ -358,10 +394,17 @@ func _finish_goal(animate: bool) -> void:
 
 ## First tap finishes the animation, the next moves on.
 func advance() -> void:
+	if _deaf:
+		return
 	if _playing:
 		Juice.finish_all()
 		Sfx.roll(false)
 		_playing = false
+		if _r.lucky_break:
+			Sfx.play("lucky_break")
+		_payoff()
+		_go.rest()
+		_rest(0.25)
 		return
 	done.emit()
 

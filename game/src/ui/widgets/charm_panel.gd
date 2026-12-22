@@ -5,11 +5,12 @@ extends Control
 signal aimed(slot: int)
 signal cancelled
 signal confirmed(slot: int, value: int)
+signal changed
 
 var run: RunController
 var index := 0
 var slot := -1
-var value := 0
+var value := -1
 var _def: Content.CharmDef
 var _back := Style.panel(Style.box(Color(0.075, 0.027, 0.016, 0.9), Style.GOLD, 1.6, 12.0))
 var _art := Style.image(null)
@@ -38,10 +39,10 @@ func setup(run_: RunController, index_: int) -> void:
 
 
 func aim(target: int) -> void:
-	if not _def.targets_cookie:
+	if not _def.targets_cookie or run.option(target) == Cookie.NONE:
 		return
 	slot = target
-	value = 0
+	value = -1
 	Haptics.tap(Haptics.Tap.SELECT)
 	Sfx.play("select")
 	aimed.emit(slot)
@@ -53,7 +54,7 @@ func aim(target: int) -> void:
 		Content.Charm.HORSESHOE:
 			for n: int in [Cookie.num(c) - 1, Cookie.num(c) + 1]:
 				if n >= 1 and n <= 36:
-					_add_choice(str(n), n, "lucky" if run.env().hot[n] > 0 else "")
+					_add_choice(str(n), n, ("down 1" if n < Cookie.num(c) else "up 1") + (", lucky" if run.env().hot[n] > 0 else ""))
 		Content.Charm.WISHBONE:
 			var seen: Array[int] = []
 			for m in run.s.meal:
@@ -120,9 +121,19 @@ func _problem() -> String:
 	return ""
 
 
+func is_ready() -> bool:
+	return _problem() == "" and (not _def.targets_cookie or slot >= 0) and (not _needs_value() or value >= 0)
+
+
+## The meal with this charm used, or null while there is nothing to show yet.
+func preview() -> ScoreResult:
+	return run.preview_charm(index, slot, maxi(value, 0)) if is_ready() else null
+
+
 func _refresh() -> void:
-	var ready := _problem() == "" and (not _def.targets_cookie or slot >= 0) and (not _needs_value() or _choices.any(func(b: GameButton) -> bool: return b.get_meta("value") == value))
+	var ready := is_ready()
 	_use.disabled = not ready
+	changed.emit()
 	if _problem() != "":
 		_text.text = _problem()
 	elif not _def.targets_cookie:
@@ -143,7 +154,7 @@ func _refresh() -> void:
 
 
 func _confirm() -> void:
-	if run.use_charm(index, slot, value):
+	if run.use_charm(index, slot, maxi(value, 0)):
 		confirmed.emit(slot, value)
 
 

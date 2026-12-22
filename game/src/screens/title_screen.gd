@@ -3,7 +3,8 @@ extends Screen
 
 var _art: SceneArt
 var _logo := Style.label("", 58, Style.Face.SERIF_BOLD, Color("fff3dc"))
-var _line := Style.label("Crack one. Box one. Leave the rest.", 16, Style.Face.SANS, Style.CREAM)
+var _kind := Style.label("A NUMBER-BUILDING ROGUELIKE", 11.5, Style.Face.BOLD, Style.GOLD)
+var _line := Style.label("Crack one. Box one. Leave the rest.", 16, Style.Face.ITALIC, Style.CREAM)
 var _buttons: Array[GameButton] = []
 var _version := Style.label("", 11.5, Style.Face.SANS, Color(Style.CREAM_SOFT, 0.7), HORIZONTAL_ALIGNMENT_CENTER)
 var _built_wide := false
@@ -18,7 +19,11 @@ func build() -> void:
 	_logo.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
 	_logo.add_theme_constant_override("shadow_offset_y", 3)
 	_logo.add_theme_constant_override("line_spacing", -12)
-	for c: Control in [_logo, _line, _version]:
+	var spaced := FontVariation.new()
+	spaced.base_font = Style.font(Style.Face.BOLD)
+	spaced.spacing_glyph = 2
+	_kind.add_theme_font_override("font", spaced)
+	for c: Control in [_logo, _kind, _line, _version]:
 		add_child(c)
 	_version.text = "Cookie Test · v%s" % ProjectSettings.get_setting("application/config/version") if App.is_playtest() else ""
 	if App.has_run():
@@ -33,7 +38,9 @@ func build() -> void:
 	else:
 		_add("New run", GameButton.Look.PRIMARY, "", main.show_screen.bind("ticket"))
 	_add("Journal", GameButton.Look.DARK, "", main.show_screen.bind("journal"))
-	_add("Settings", GameButton.Look.DARK, "", main.show_screen.bind("settings"))
+	_add("Settings", GameButton.Look.DARK, "", func() -> void:
+		load(Main.SCREENS.settings).from_title = true
+		main.show_screen("settings"))
 
 
 func _add(text: String, look: GameButton.Look, sub: String, action: Callable) -> void:
@@ -76,11 +83,13 @@ func arrange() -> void:
 		_logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_logo.add_theme_font_size_override("font_size", 84)
 		_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var block := 190.0 + 34.0 + 26.0 + _buttons.size() * (h + 10.0)
+		_kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var block := 190.0 + 34.0 + 56.0 + _buttons.size() * (h + 10.0)
 		var y := (size.y - block) / 2.0
 		put(_logo, x, y, 600, 190)
-		put(_line, x + 4, y + 196, 500, 26)
-		y += 190.0 + 60.0
+		put(_kind, x + 4, y + 206, 500, 20)
+		put(_line, x + 4, y + 230, 500, 26)
+		y += 190.0 + 94.0
 		for b in _buttons:
 			put(b, x, y, w, h)
 			y += h + 10.0
@@ -91,8 +100,10 @@ func arrange() -> void:
 	_logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_logo.add_theme_font_size_override("font_size", 60)
 	_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	put(_logo, 0, area.position.y + area.size.y * 0.075, size.x, 140)
-	put(_line, 0, area.position.y + area.size.y * 0.075 + 146, size.x, 24)
+	put(_kind, 0, area.position.y + area.size.y * 0.075 + 152, size.x, 20)
+	put(_line, 0, area.position.y + area.size.y * 0.075 + 175, size.x, 24)
 	var x := area.position.x + 10.0
 	var w := area.size.x - 20.0
 	var y := area.end.y - h - 4.0
@@ -111,7 +122,8 @@ func enter() -> void:
 	Sfx.music("title")
 	Sfx.set_beds({"amb_rain_window": -3.0})
 	Juice.arrive(_logo, Vector2(0, 14), 0.1, 0.7)
-	Juice.arrive(_line, Vector2(0, 8), 0.35, 0.5)
+	Juice.arrive(_kind, Vector2(0, 8), 0.3, 0.5)
+	Juice.arrive(_line, Vector2(0, 8), 0.4, 0.5)
 	for i in _buttons.size():
 		Juice.arrive(_buttons[i], Vector2(0, 16), 0.3 + i * 0.06, 0.4)
 
@@ -126,6 +138,12 @@ func _ask_new_run() -> void:
 		App.run.give_up()
 		App.finish()
 		main.show_screen("ticket" if App.profile.taught else "title"), "Keep it"))
+
+
+## Android expects Back on the first screen to leave the app. The run is already saved.
+func back() -> void:
+	if OS.has_feature("android"):
+		get_tree().quit()
 
 
 func key(event: InputEvent) -> bool:

@@ -9,6 +9,9 @@ const MAX_COLUMN := 440.0
 const MAX_WIDE := 1460.0
 const SLEEP_AFTER := 150.0  # seconds without a touch before the device may turn its screen off
 
+## Neighbors in one flow cross-fade; anything bigger dims the lamp.
+const NEAR := [["shop", "order"], ["shop", "slips"], ["settings", "credits"], ["ticket", "first_fortune"]]
+
 const SCREENS := {
 	"title": "res://src/screens/title_screen.gd",
 	"ticket": "res://src/screens/ticket_screen.gd",
@@ -41,12 +44,15 @@ var _sheets := Control.new()
 var _curtain := ColorRect.new()
 var _curtain_material := ShaderMaterial.new()
 var _moving := false
+var _stale := false
 var _untouched := 0.0
 var _pushed := {}  # stick axis -> direction held
 
 
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
+	Style.set_contrast(App.settings.values.high_contrast)
+	_hold_phones_upright()
 	mouse_filter = MOUSE_FILTER_IGNORE
 	backdrop = Backdrop.new()
 	_curtain_material.shader = load("res://shaders/curtain.gdshader")
@@ -60,11 +66,23 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_relayout)
 	App.settings.changed.connect(_on_setting)
 	get_tree().set_auto_accept_quit(true)
+	if OS.has_feature("ios"):
+		add_child(StillFrames.new())
 	_relayout()
 	if not App.persist:
 		return  # a screenshot script drives from here
 	var finished := App.run != null and not App.has_run()
 	show_screen(route() if finished else "title")  # a win or loss that was never looked at comes first
+
+
+## Phones are held upright; tablets and desktops choose the layout from the window's shape.
+## On iOS the app's Info.plist already says so (tools/build/ios.sh writes it).
+func _hold_phones_upright() -> void:
+	if not OS.has_feature("android"):
+		return
+	var px := DisplayServer.screen_get_size()
+	var dp := mini(px.x, px.y) * 160.0 / maxf(DisplayServer.screen_get_dpi(), 1.0)
+	DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR if dp >= 600.0 else DisplayServer.SCREEN_PORTRAIT)
 
 
 # --- Layout -----------------------------------------------------------------------------------------------------------
@@ -129,13 +147,17 @@ func _fit(s: Screen) -> void:
 
 
 func _on_setting(key: String) -> void:
+	if key == "high_contrast":
+		Style.set_contrast(App.settings.values.high_contrast)
 	if key in ["text_size", "high_contrast", "left_handed", "reduce_motion"]:
 		_rebuild.call_deferred()
 
 
 ## Text size and contrast change every label, so make the screen again in place.
 func _rebuild() -> void:
-	if screen_name != "":
+	if _moving:
+		_stale = true  # the screen may be on its way out; look again when the curtain is up
+	elif screen_name != "":
 		_swap(screen_name, false)
 
 
@@ -163,6 +185,9 @@ func show_screen(target: String) -> void:
 	if screen == null:
 		_swap(target, true)
 		return
+	if NEAR.any(func(pair: Array) -> bool: return pair.has(target) and pair.has(screen_name) and target != screen_name):
+		_cross_fade(target)
+		return
 	_moving = true
 	Sfx.play("whoosh_soft", -8.0)
 	_curtain.visible = true
@@ -173,6 +198,22 @@ func show_screen(target: String) -> void:
 	_curtain.visible = false
 	_curtain.mouse_filter = MOUSE_FILTER_IGNORE
 	_moving = false
+	if _stale:
+		_stale = false
+		_rebuild()
+
+
+func _cross_fade(target: String) -> void:
+	Juice.finish_all()
+	var old := screen
+	screen = null
+	old.mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED
+	old.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED
+	_swap(target, true)
+	_holder.move_child(old, -1)
+	var t := old.create_tween()
+	t.tween_property(old, "modulate:a", 0.0, 0.14)
+	t.tween_callback(old.queue_free)
 
 
 func follow_run() -> void:
@@ -201,6 +242,7 @@ func _swap(target: String, animate: bool) -> void:
 
 func _draw_curtain(from: float, to: float, seconds: float) -> void:
 	_curtain_material.set_shader_parameter("k", from)
+	_curtain_material.set_shader_parameter("plain", Juice.calm())
 	var t := Juice.tween(self)
 	t.tween_property(_curtain_material, "shader_parameter/k", to, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN if to > from else Tween.EASE_OUT)
 	await t.finished
@@ -213,6 +255,8 @@ func open_sheet(next: Sheet) -> void:
 	close_sheet(true)
 	sheet = next
 	sheet.main = self
+	get_viewport().gui_release_focus()
+	_holder.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED  # keys and pads must not reach the screen behind
 	_sheets.add_child(sheet)
 	sheet.open()
 
@@ -222,6 +266,7 @@ func close_sheet(at_once := false) -> void:
 		return
 	var old := sheet
 	sheet = null
+	_holder.focus_behavior_recursive = FOCUS_BEHAVIOR_INHERITED
 	old.close(at_once)
 
 
@@ -260,6 +305,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if target:
 			target.grab_focus()
 			get_viewport().set_input_as_handled()
+	elif event.is_action("ui_accept") and get_viewport().gui_get_focus_owner() is BaseButton:
+		pass  # the focused button presses itself on release
 	elif sheet:
 		if sheet.key(event):
 			get_viewport().set_input_as_handled()

@@ -73,8 +73,8 @@ func close(at_once := false) -> void:
 	if at_once:
 		queue_free()
 		return
-	_dim.mouse_filter = MOUSE_FILTER_IGNORE
-	_card.mouse_filter = MOUSE_FILTER_IGNORE
+	mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED  # a second tap must not act on what is already leaving
+	focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED
 	Juice.tween(self).tween_property(_dim, "modulate:a", 0.0, 0.16)
 	var to := Vector2(0, 40)
 	if kind == Kind.DRAWER:

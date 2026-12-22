@@ -36,6 +36,7 @@ var _coach := CoachCard.new()
 var _charm_panel: CharmPanel
 var _score: ScoreView
 var _peek := Control.new()
+var _notice := ""  # said once, on the next plate
 # landscape only
 var _fortune_title := Style.label("Fortunes", 13, Style.Face.BOLD, Style.CREAM_SOFT)
 var _meal_tabs := MealTabs.new()
@@ -92,6 +93,7 @@ func build() -> void:
 		add_child(t)
 	_box.tapped.connect(_on_box)
 	_send.pressed.connect(_send_back)
+	_crack.quiet = true
 	_crack.pressed.connect(_commit)
 	_other.pressed.connect(_second_action)
 	_bag.pressed.connect(func() -> void: main.open_sheet(BagSheet.new()))
@@ -99,13 +101,14 @@ func build() -> void:
 	_ticket.tapped.connect(func() -> void: main.open_sheet(FactorSheet.new(2, _aimed())))
 	_factors.asked.connect(_ask_factor)
 	_sync(false)
+	if s.phase == RunState.Phase.SCORED:
+		_open_score(false)
 
 
 func enter() -> void:
 	Sfx.music("table")
 	Sfx.ambience(s.day)
-	if s.phase == RunState.Phase.SCORED:
-		_open_score(false)
+	if _score:
 		return
 	_plate().slide_in(0.05)
 	Sfx.play("plate_in", 0.0, 1.0, 0.05)
@@ -131,13 +134,27 @@ func arrange() -> void:
 		_arrange_tall()
 	_money.size = _money.natural()
 	if _score:
+		_hide_table()
 		_score.arrange(area, wide)
 	if _charm_panel:
-		_charm_panel.arrange(_tray_area.merge(_action_area))
+		_charm_panel.arrange(_charm_area())
 
 
 var _tray_area := Rect2()
 var _action_area := Rect2()
+
+
+## The charm panel leaves the box in view: the cookie inside it can be changed too.
+func _charm_area() -> Rect2:
+	if wide:
+		return _action_area.grow_individual(0, 30, 0, 0)
+	var r := _tray_area.merge(_action_area)
+	if Lesson.box_open(s):
+		var taken := _box.size.x + 8.0
+		r.size.x -= taken
+		if not App.settings.values.left_handed:
+			r.position.x += taken
+	return r
 
 
 func _arrange_tall() -> void:
@@ -146,10 +163,10 @@ func _arrange_tall() -> void:
 	var w := area.size.x
 	var y := area.position.y
 	var gap := 8.0
-	var first_day := s.lesson and s.day == 1
-	var fortunes := 0.0 if first_day else 63.0
+	var bare := _no_fortunes_yet()
+	var fortunes := 0.0 if bare else 63.0
 	var heights := {"header": 30.0 * ts, "goal": 20.0 * ts + 15.0, "factors": 54.0 * ts, "fortunes": fortunes, "ticket": 58.0, "meal": 70.0,
-		"tray": 88.0, "action": 88.0 * ts}
+		"tray": 92.0, "action": 88.0 * ts}
 	var used := gap * 7.0
 	for k: String in heights:
 		used += heights[k]
@@ -169,7 +186,7 @@ func _arrange_tall() -> void:
 	y += heights.factors + gap
 	var cell := (w - 6.0 * 4.0) / 5.0
 	for i in 5:
-		_fortunes[i].visible = not first_day
+		_fortunes[i].visible = not bare
 		put(_fortunes[i], x + i * (cell + 6.0), y, cell, 63.0)
 	y += fortunes + (gap if fortunes > 0.0 else 0.0)
 	put(_ticket, x, y, w, heights.ticket)
@@ -190,6 +207,11 @@ func _arrange_tall() -> void:
 	_side_title.visible = false
 	_patterns.visible = false
 	_side_grid.visible = false
+
+
+## On the guided first day the fortune slip slides in with the plate that first uses it.
+func _no_fortunes_yet() -> bool:
+	return s.lesson and s.day == 1 and s.meal_index == 0 and s.meal.size() < 4
 
 
 func _arrange_wide() -> void:
@@ -256,10 +278,10 @@ func _place_header(x: float, y: float, w: float, h: float) -> void:
 	_header.size = Vector2(w, h)
 	var tw := Draw.width(_header.text, Style.px(16), Style.Face.BLACK)
 	put(_header_sub, x + tw + 8.0, y, 80.0, h)
-	put(_pause, x + w - 34.0, y + h / 2.0 - 22.0, 44, 44)
-	put(_bag, x + w - 72.0, y + h / 2.0 - 22.0, 44, 44)
+	put(_pause, x + w - 37.0, y + h / 2.0 - 25.0, 50, 50)
+	put(_bag, x + w - 77.0, y + h / 2.0 - 25.0, 50, 50)
 	_money.size = _money.natural()
-	var right := x + w - (76.0 if _bag.visible else 38.0)
+	var right := x + w - (78.0 if _bag.visible else 38.0)
 	_money.position = Vector2(right - _money.size.x - 4.0, y + (h - _money.size.y) / 2.0)
 
 
@@ -269,7 +291,7 @@ func _place_tray(r: Rect2) -> void:
 	var left: bool = App.settings.values.left_handed
 	var bx := r.position.x if not left else r.end.x - box_w
 	var sx := r.end.x - send_w if not left else r.position.x
-	put(_box, bx, r.position.y - (6.0 if not wide else 12.0), box_w, r.size.y + (6.0 if not wide else 12.0))
+	put(_box, bx, r.position.y - (14.0 if not wide else 12.0), box_w, r.size.y + (14.0 if not wide else 12.0))
 	put(_send, sx, r.position.y + 2.0, send_w, r.size.y - 4.0)
 	if wide:
 		return
@@ -297,7 +319,8 @@ func _place_action(r: Rect2) -> void:
 	if _buttons_shown():
 		note.size.y = maxf(r.end.y - button_h - 8.0 - note.position.y, 0.0)
 	if wide:
-		note = Rect2(r.position.x, r.position.y - 6.0, r.size.x, r.size.y - (button_h + 6.0 if _buttons_shown() else -6.0))
+		var across := r if Lesson.box_open(s) else _tray_area  # nothing sits beside it until the box opens
+		note = Rect2(across.position.x, r.position.y - 6.0, across.size.x, r.size.y - (button_h + 6.0 if _buttons_shown() else -6.0))
 	put_rect(_coach, note)
 
 
@@ -365,14 +388,22 @@ func _sync_meal() -> void:
 			var c := s.meal[i]
 			_meal[i].show_cookie(c, env.is_hit(c), _tag_lit(c), env.is_blank(c))
 		else:
-			_meal[i].show_empty(i == s.meal.size() and s.phase != RunState.Phase.SCORED)
+			_meal[i].show_empty(i == s.meal.size() and s.phase != RunState.Phase.SCORED, _four_hits())
 		_meal[i].mark(false)
 
 
-func _sync_tray() -> void:
+func _four_hits() -> bool:
+	return s.meal.size() == 4 and s.meal.all(func(c: int) -> bool: return run.env().is_hit(c))
+
+
+func _show_box() -> void:
 	var env := run.env()
+	_box.show_cookie(s.box, s.boxed() and env.is_hit(s.box), s.boxed() and _tag_lit(s.box), env.hot[Cookie.num(s.box)])
+
+
+func _sync_tray() -> void:
 	_box.visible = Lesson.box_open(s)
-	_box.show_cookie(s.box, s.boxed() and env.is_hit(s.box), s.boxed() and _tag_lit(s.box))
+	_show_box()
 	var charms_on := Lesson.charms_open(s)
 	for i in 2:
 		_charms[i].visible = charms_on or wide
@@ -396,6 +427,9 @@ func _refresh(animate := true) -> void:
 		if run.env().is_hit(c) and not filled.has(Cookie.num(c)):
 			filled.append(Cookie.num(c))
 	_ticket.aimed = Cookie.num(cookie) if looking and run.env().is_hit(cookie) else 0
+	_ticket.warming.clear()
+	if looking and run.is_last_cookie() and run.clears(shown.luck):
+		_ticket.warming.assign(run.growth_if_cracked(picked).heat)
 	_ticket.show_ticket(s, filled, animate)
 	var meal := s.meal.duplicate()
 	if looking:
@@ -430,7 +464,7 @@ func _refresh_words(shown: ScoreResult) -> void:
 		_crack.visible = picked >= 0
 		if picked >= 0:
 			_crack.set_text_pair("Box %d" % Cookie.num(_aimed()), "leave the rest")
-		_other.set_text_pair("Leave them" if _left_on_plate() > 1 else "Leave it")
+		_other.set_text_pair("Leave them" if _left_on_plate() > 1 else "Leave it", "the box stays empty")
 		_other.highlight(false)
 		_whisper.say("Box one for later, or leave them all." if _left_on_plate() > 1 else "Box it for later, or leave it.")
 	elif picked >= 0:
@@ -444,7 +478,7 @@ func _refresh_words(shown: ScoreResult) -> void:
 			else:
 				then = "then choose one to box"
 		_crack.set_text_pair("Crack %d" % n, then)
-		_other.set_text_pair("Box instead")
+		_other.set_text_pair("Box %d" % n, "%d to the plate" % Cookie.num(s.box) if s.boxed() else "crack another")
 		_whisper.say(_hint(_aimed(), shown))
 	elif run.is_last_cookie():
 		_whisper.say(_odds_text())
@@ -459,6 +493,8 @@ func _left_on_plate() -> int:
 
 
 func _idle_text() -> String:
+	if _notice != "":
+		return _notice
 	if s.box != s.box_before and s.boxed():
 		return "%d is in the box now. Crack one of the others." % Cookie.num(s.box)
 	if not s.asleep.is_empty():
@@ -478,16 +514,16 @@ func _hint(cookie: int, shown: ScoreResult) -> String:
 	var n := Cookie.num(cookie)
 	var parts: PackedStringArray = []
 	if env.is_hit(cookie):
-		parts.append("[b]%d is lucky:[/b] +%d Heat." % [n, env.hot[n]])
+		parts.append("[b]%d is a hit:[/b] +%d Ticket." % [n, env.hot[n]])
 	elif env.is_blank(cookie):
 		parts.append("Broken mirror: no Base, can't hit.")
 	elif n == env.silenced:
 		parts.append("%d is a miss today." % n)
 	if s.meal.size() == 4:
+		if run.clears(shown.luck):
+			return "%s %s" % [Rich.gold("Clears the day."), _growth_text(run.growth_if_cracked(picked))]
 		if shown.pattern_id > 0:
 			parts.append("Scores [b]%s[/b]." % Content.patterns[shown.pattern_id].name)
-		if run.clears(shown.luck):
-			parts.append(Rich.gold("Clears the day."))
 		return " ".join(parts) if not parts.is_empty() else "No pattern, no hit."
 	if App.settings.values.hints:
 		var away := run.one_away(cookie).slice(0, 2)
@@ -507,6 +543,19 @@ func _on_whisper(event: InputEvent) -> void:
 		main.open_sheet(BagSheet.new())
 
 
+## "7, 8 and 9 heat up. Short run grows to level 1."
+func _growth_text(g: Dictionary) -> String:
+	var heat: Array = g.heat
+	var parts: PackedStringArray = []
+	if heat.size() > 1:
+		parts.append("[b]%s and %d[/b] heat up." % [", ".join(heat.slice(0, -1).map(str)), heat[-1]])
+	elif heat.size() == 1:
+		parts.append("[b]%d[/b] heats up." % heat[0])
+	if g.pattern != Content.Pattern.LOOSE:
+		parts.append("[b]%s[/b] grows to level %d." % [Content.patterns[g.pattern].name, s.levels[g.pattern] + 1])
+	return " ".join(parts) if not parts.is_empty() else "Nothing grows."
+
+
 func _any_clears() -> bool:
 	return run.options().any(func(slot: int) -> bool: return run.clears(run.preview(slot, false).luck))
 
@@ -520,6 +569,8 @@ func _odds_text() -> String:
 	if not run.can_send_back():
 		var more := s.meal_index + 1 < s.meals_max
 		return "None of these clears the day. " + ("%s is still to come." % Content.MEAL_NAMES[s.meal_index + 1] if more else "No send-backs left.")
+	if o.box:
+		return "None of these clears the day yet. After a send-back, the [b]%d[/b] in your box would." % Cookie.num(s.box_before)
 	if o.outs == 0:
 		return "None of these clears the day, and nothing left in the bag would."
 	return "[b]None of these clears the day.[/b] %d of the %d cookies left would. A fresh plate clears %s of the time." % [o.outs, o.left,
@@ -560,10 +611,13 @@ func _on_box() -> void:
 	if not _interrupt():
 		return
 	if mode == Mode.CHARM:
-		_charm_panel.aim(BOX)
+		if s.boxed():
+			_charm_panel.aim(BOX)
 	elif mode == Mode.BOXING:
 		if picked >= 0:
 			_commit()
+		else:
+			Sfx.play("denied")
 	elif not s.boxed():
 		if picked >= 0:
 			_second_action()
@@ -577,6 +631,7 @@ func _pick(slot: int) -> void:
 	if slot >= 0 and run.option(slot) == Cookie.NONE:
 		return
 	picked = slot
+	_notice = ""
 	if slot >= 0:
 		Haptics.tap(Haptics.Tap.SELECT)
 		Sfx.play("select")
@@ -655,17 +710,18 @@ func _crack_cookie(slot: int) -> void:
 	picked = -1
 	busy = true
 	run.crack(slot)
-	Haptics.crack(hit)
-	Sfx.crack(index, hit)
+	_notice = ""
+	var snap := func() -> void:
+		Haptics.crack(hit)
+		Sfx.crack(index, hit)
 	for i in 3:
 		if i != slot:
 			_plate().cards[i].select(false, false)
 	if card:
-		card.break_open(_plate().crumbs)
+		card.break_open(_plate().crumbs, snap)
 	else:
-		_box.show_cookie(Cookie.NONE, false, false)
 		Sfx.play("box_open", -4.0)
-		_plate().crumbs.burst(_plate().crumbs.get_global_transform().affine_inverse() * from.get_center(), 6, 0.8, 40.0)
+		_box.break_open(_plate().crumbs, snap)
 	_box.select(false, false)
 	var slip := _meal[index]
 	slip.show_cookie(cookie, hit, _tag_lit(cookie), blank)
@@ -684,45 +740,41 @@ func _crack_cookie(slot: int) -> void:
 		_show_pick()
 		_refresh()
 		if index < 4:
-			_meal[index + 1].show_empty(true)
+			_meal[index + 1].show_empty(true, _four_hits())
 	else:
 		_after_plate(0.2)
 
 
 func _keep(slot: int) -> void:
 	var card := _plate().cards[slot]
-	var from := Rect2(card.global_position + card._whole.position + card.offset_transform_position, card._whole.size)
-	var cookie := run.option(slot)
-	run.keep(slot)
-	Haptics.tap(Haptics.Tap.SOFT)
-	Sfx.play("box_drop")
-	Sfx.play("box_close", -5.0, 1.0, 0.16)
+	var from := card.cookie_rect()
+	if not run.keep(slot):
+		return
 	card.visible = false
-	_box.show_cookie(cookie, run.env().is_hit(cookie), _tag_lit(cookie), true)
+	_show_box()
+	_box.receive(from)
 	_box.invite(false)
-	_after_plate(0.06)
-	from = from  # the drop itself is played by the box
+	_after_plate(0.1)
 
 
 ## Trades a plate cookie with the box. Free to undo until something is cracked.
 func _swap(slot: int) -> void:
+	var card := _plate().cards[slot]
+	var from := card.cookie_rect()
 	if not run.swap_box(slot):
-		_plate().cards[slot].return_home()
+		card.return_home()
 		return
 	picked = -1
-	Haptics.tap(Haptics.Tap.SOFT)
-	Sfx.play("box_drop")
-	Sfx.play("box_close", -5.0, 1.0, 0.16)
 	var env := run.env()
-	_box.show_cookie(s.box, env.is_hit(s.box), _tag_lit(s.box), true)
-	var card := _plate().cards[slot]
+	_show_box()
+	_box.receive(from)
 	var out: int = s.plate[slot]
 	if out == Cookie.NONE:
 		card.show_cookie(out, false, 0, false, false)
 	else:
 		card.show_cookie(out, env.is_hit(out), env.hot[Cookie.num(out)], _tag_lit(out), env.is_blank(out))
-		Juice.arrive(card, Vector2(0, 46), 0.04, 0.26)
-		card.settle(0.1)
+		Juice.arrive(card, (_box.get_global_rect().get_center() - card.get_global_rect().get_center()) * 0.4, 0.06, 0.28)
+		card.settle(0.14)
 	_show_pick()
 	_refresh()
 
@@ -731,7 +783,11 @@ func _send_back() -> void:
 	if not _interrupt() or mode != Mode.CHOOSE or not run.can_send_back():
 		return
 	picked = -1
+	var was := s.box
 	run.send_back()
+	_notice = ""
+	if was != s.box:
+		_notice = "Boxing takes a crack, so %s." % ("%d is back in the box" % Cookie.num(s.box) if s.boxed() else "the box is empty again")
 	Haptics.tap(Haptics.Tap.MEDIUM)
 	Sfx.play("sendback")
 	_sync_tray()
@@ -778,6 +834,10 @@ func _next_plate(direction: float, delay: float) -> void:
 	_sync_meal_next()
 	_refresh()
 	_peek.queue_redraw()
+	if not _fortunes[0].visible and not _no_fortunes_yet() and not wide:
+		arrange()
+		Juice.arrive(_fortunes[0], Vector2(-70, 0), 0.12, 0.4)
+		Sfx.play_any("slip_slide", 3, 0.0, 0.04, 0.12)
 	Sfx.table_layers(s.meal_index, run.is_last_cookie() or s.curse() != Content.Curse.NONE)
 	if App.playtest:
 		App.playtest.plate_shown()
@@ -785,7 +845,7 @@ func _next_plate(direction: float, delay: float) -> void:
 
 func _sync_meal_next() -> void:
 	for i in range(s.meal.size(), 5):
-		_meal[i].show_empty(i == s.meal.size())
+		_meal[i].show_empty(i == s.meal.size(), _four_hits())
 
 
 # --- Scoring ----------------------------------------------------------------------------------------------------------
@@ -798,18 +858,22 @@ func _open_score(animate: bool) -> void:
 	_score.build()
 	_score.arrange(area, wide)
 	_score.done.connect(_leave_score)
+	var rects: Array[Rect2] = []
+	for m in _meal:
+		rects.append(m.get_global_rect())
+	_hide_table()
+	_score.play(rects, animate)
+
+
+func _hide_table() -> void:
 	var hide: Array[Control] = [_goal, _factors, _ticket, _box, _send, _whisper_back, _whisper, _crack, _other, _coach, _peek, _bag, _money]
 	hide.append_array(_fortunes)
 	hide.append_array(_meal)
 	hide.append_array(_charms)
 	if wide:
 		hide.append_array([_header, _fortune_title, _meal_tabs, _side_panel, _side_title, _patterns, _side_grid] as Array[Control])
-	var rects: Array[Rect2] = []
-	for m in _meal:
-		rects.append(m.get_global_rect())
 	for c in hide:
 		c.visible = false
-	_score.play(rects, animate)
 
 
 func _leave_score() -> void:
@@ -855,8 +919,9 @@ func _use_charm(index: int) -> void:
 	mode = Mode.CHARM
 	Sfx.play("select")
 	_charm_panel = CharmPanel.new()
-	_charm_panel.setup(run, index)
+	_charm_panel.changed.connect(_preview_charm)
 	_charm_panel.aimed.connect(_on_charm_aim)
+	_charm_panel.setup(run, index)
 	_charm_panel.cancelled.connect(_close_charm)
 	_charm_panel.confirmed.connect(_charm_used)
 	add_child(_charm_panel)
@@ -864,9 +929,19 @@ func _use_charm(index: int) -> void:
 		c.visible = false
 	for t in _charms:
 		t.visible = wide
-	_box.visible = false if not wide else Lesson.box_open(s)
-	_charm_panel.arrange(_tray_area.merge(_action_area) if not wide else _action_area.grow_individual(0, 30, 0, 0))
+	_charm_panel.arrange(_charm_area())
 	Juice.arrive(_charm_panel, Vector2(0, 40), 0.0, 0.24)
+
+
+## The factors show what the charm would do before it is spent.
+func _preview_charm() -> void:
+	if _charm_panel == null:
+		return
+	var r := _charm_panel.preview()
+	if r == null:
+		_factors.show_result(run.standing())
+	else:
+		_factors.show_result(r, true, true, "if cracked" if _charm_panel.slot >= 0 else "with it")
 
 
 func _on_charm_aim(slot: int) -> void:
@@ -879,8 +954,8 @@ func _charm_used(slot: int, _value: int) -> void:
 	Haptics.tap(Haptics.Tap.SUCCESS)
 	Sfx.play("charm_use")
 	var changed := slot if slot >= 0 and slot != BOX else -1
-	_close_charm()
 	_sync_plate()
+	_close_charm()
 	_peek.queue_redraw()
 	if changed >= 0:
 		Juice.pop(_plate().cards[changed], 0.1, 0.35)

@@ -2,7 +2,6 @@ class_name Style
 ## Colors, type and surfaces. Painted things are textures; everything you read is set in type here.
 
 const INK := Color("35211a")
-const INK_SOFT := Color("755d4a")
 const BURGUNDY := Color("7a1f33")
 const BURGUNDY_LIGHT := Color("a8324b")
 const GOLD := Color("efb74c")
@@ -10,15 +9,18 @@ const GOLD_LIGHT := Color("ffdc92")
 const JADE := Color("1f6a57")
 const JADE_LIGHT := Color("54bd98")
 const CREAM := Color("fdf1d9")
-const CREAM_SOFT := Color("dcc6a2")
-const CREAM_FAINT := Color("a98f70")
-const PANEL := Color(0.075, 0.027, 0.016, 0.66)
 const PANEL_SOLID := Color("1d0d08")
 const HAIRLINE := Color(0.93, 0.74, 0.42, 0.36)
 const PAPER := Color("f8edd4")
 const PAPER_EDGE := Color("d8c49a")
 const CURSE_PANEL := Color(0.27, 0.055, 0.09, 0.86)
 const CURSE_LINE := Color("b8475d")
+
+# High contrast swaps these.
+static var INK_SOFT := Color("6d5542")
+static var CREAM_SOFT := Color("dcc6a2")
+static var CREAM_FAINT := Color("b39a7b")
+static var PANEL := Color(0.075, 0.027, 0.016, 0.66)
 
 enum Face { SANS, BOLD, BLACK, SERIF, SERIF_BOLD, ITALIC, HAND }
 
@@ -34,6 +36,13 @@ const FACES := {
 
 static var _fonts := {}
 static var _textures := {}
+
+
+static func set_contrast(high: bool) -> void:
+	INK_SOFT = Color("41291c") if high else Color("6d5542")
+	CREAM_SOFT = Color("f6e8cd") if high else Color("dcc6a2")
+	CREAM_FAINT = Color("dfcaa8") if high else Color("b39a7b")
+	PANEL = Color(0.05, 0.016, 0.01, 0.94) if high else Color(0.075, 0.027, 0.016, 0.66)
 
 
 static func font(face: Face) -> Font:
@@ -103,6 +112,7 @@ static func fitted(text: String, size: float, smallest: float, face := Face.SANS
 ## The largest size at which `text` wraps inside a box, without breaking a word.
 static func fit_size(text: String, face: Face, box: Vector2, largest: int, smallest: int, spacing := 0.0) -> int:
 	var f := font(face)
+	box.x -= 1.5  # labels break lines a hair sooner than the measurement does
 	for s in range(largest, smallest, -1):
 		var widest := 0.0
 		for word in text.split(" "):
@@ -172,7 +182,7 @@ static func panel(style: StyleBox) -> Panel:
 
 
 static func table_panel(line := HAIRLINE) -> Panel:
-	return panel(box(Color(PANEL, 0.86 if App.settings.values.high_contrast else PANEL.a), line))
+	return panel(box(PANEL, line))
 
 
 static func number(value: int) -> String:

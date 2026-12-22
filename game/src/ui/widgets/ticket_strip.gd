@@ -1,6 +1,7 @@
 class_name TicketStrip
 extends Control
-## The lucky ticket: six numbers and their Heat. A filled jade circle means that number is already in this meal.
+## The lucky ticket: six numbers and their Heat, printed like boxes on an order pad. A number already in this meal is
+## stamped in jade.
 
 signal tapped
 
@@ -11,6 +12,7 @@ var aimed := 0  # the previewed cookie's number
 var silenced := 0  # Friday the 13th
 var halved := false  # Unlucky stars
 var gains := {}  # number -> Heat gained, shown after a day is cleared
+var warming: Array[int] = []  # numbers that would gain Heat if the previewed cookie is cracked
 var _bump := {}
 
 
@@ -60,13 +62,11 @@ func _draw() -> void:
 		var off := n == silenced
 		var ink := Color(Style.INK_SOFT, 0.55) if off else Style.BURGUNDY
 		if filled.has(n) and not off:
-			draw_circle(c, rad + 0.5, Style.JADE, true, -1.0, true)
-			ink = Style.CREAM
+			Draw.number_box(self, c, rad, n, Style.CREAM, Style.JADE)
+		elif n == aimed and not off:
+			Draw.number_box(self, c, rad, n, ink, Color(Style.JADE_LIGHT, 0.32), Style.JADE, 2.0)
 		else:
-			if n == aimed and not off:
-				draw_circle(c, rad, Color(Style.JADE_LIGHT, 0.32), true, -1.0, true)
-			draw_circle(c, rad, Style.JADE if n == aimed and not off else ink, false, 2.0, true)
-		Draw.text(self, c, str(n), roundi(rad * 1.12), Style.Face.BLACK, ink)
+			Draw.number_box(self, c, rad, n, ink, Color.TRANSPARENT, Color(ink, 0.5))
 		if off:
 			draw_line(c + Vector2(-rad, rad) * 0.72, c + Vector2(rad, -rad) * 0.72, ink, 2.0, true)
 		var h := heat[n]
@@ -75,12 +75,14 @@ func _draw() -> void:
 			text = str((h + 1) / 2)
 		if gains.has(n):
 			text = "%d +%d" % [h - gains[n], gains[n]]
+		elif warming.has(n):
+			text += " +1"
 		var y := size.y * 0.81
 		var s := Style.px(12.5)
 		var w := Draw.width(text, s, Style.Face.BOLD)
 		var icon := 14.0 + minf(h, 12) * 0.25
 		Draw.icon(self, Vector2(c.x - (w + 2.0) / 2.0, y), icon, Style.texture("sprites/chili_small.png"), Color(1, 1, 1, 0.45 if off else 1.0))
-		Draw.text(self, Vector2(c.x + icon / 2.0 + 1.0, y), text, s, Style.Face.BOLD, Style.JADE if gains.has(n) else (Color(Style.INK, 0.5) if off else Style.INK))
+		Draw.text(self, Vector2(c.x + icon / 2.0 + 1.0, y), text, s, Style.Face.BOLD, Color("a3271f") if gains.has(n) or warming.has(n) else (Color(Style.INK, 0.5) if off else Style.INK))
 
 
 func _gui_input(event: InputEvent) -> void:

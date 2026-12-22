@@ -17,6 +17,7 @@ func build() -> void:
 	_add("House rules", GameButton.Look.DARK, func() -> void: main.open_sheet(RulesSheet.new()))
 	_add("Settings", GameButton.Look.DARK, func() -> void:
 		main.close_sheet(true)
+		load(Main.SCREENS.settings).from_title = false
 		main.show_screen("settings"))
 	_add("Save and quit to title", GameButton.Look.DARK, func() -> void:
 		main.close_sheet(true)

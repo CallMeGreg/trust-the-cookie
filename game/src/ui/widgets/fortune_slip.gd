@@ -102,9 +102,10 @@ func _place() -> void:
 	if mode == Mode.SMALL:
 		var top := size.y * 0.52
 		_name.position = Vector2(5, top)
-		_name.size = Vector2(size.x - 7, size.y - top - 2)
+		var room := Vector2(size.x - 7, size.y - top - 2)
 		if fortune >= 0:
-			_name.add_theme_font_size_override("font_size", Style.fit_size(_name.text, Style.Face.BOLD, _name.size, Style.px(11.5), 7, -2.0))
+			_name.add_theme_font_size_override("font_size", Style.fit_size(_name.text, Style.Face.BOLD, room, Style.px(11.5), 7, -2.0))
+		_name.size = room
 		_name.visible = fortune >= 0 and App.settings.values.text_size < 2
 		return
 	var x := 14.0 + 46.0 + 12.0

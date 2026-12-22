@@ -22,7 +22,7 @@ void fragment() {
 	vec2 uv = (UV - 0.5) * cover + 0.5;
 	vec3 wood = texture(TEXTURE, uv).rgb;
 	float grey = dot(wood, vec3(0.3, 0.59, 0.11));
-	wood = mix(vec3(grey), wood, 0.78) * vec3(0.98, 0.94, 0.9);
+	wood = mix(vec3(grey), wood, 0.6) * vec3(0.94, 0.98, 0.78);  // the painting is redder than the approved table
 	float lamp_light = texture(lamp_mask, UV).r;
 	float win = texture(window_mask, UV).r;
 	vec2 flow = UV * aspect * vec2(1.6, 1.1) + vec2(0.0, -t * 0.55);

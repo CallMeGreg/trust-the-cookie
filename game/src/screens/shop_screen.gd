@@ -98,7 +98,8 @@ func _refresh() -> void:
 	if s.open_slip.is_empty():
 		_slip.show_slip(-1, 0, false, false)
 	else:
-		_slip.show_slip(s.open_slip.fortune, run.price_slip(), s.open_slip.sold, s.cash >= run.price_slip())
+		var held := s.fortunes.has(s.open_slip.fortune)
+		_slip.show_slip(s.open_slip.fortune, run.price_slip(), s.open_slip.sold or held, s.cash >= run.price_slip())
 	var charms_on := Lesson.charms_open(s)
 	_heads[1].visible = charms_on
 	for i in 2:

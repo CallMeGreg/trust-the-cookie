@@ -124,9 +124,31 @@ func _act() -> void:
 	var hold := 1
 	if pick[0] is BigCookie:
 		hold = 12
-	await _tap(pick[0].get_global_transform() * (pick[0].size / 2.0), hold)
+	var at: Vector2 = pick[0].get_global_transform() * (pick[0].size / 2.0)
+	await _tap(at, hold)
+	if rng.below(9) == 0:  # an impatient second tap in the same place
+		last_action += ", twice"
+		_mouse(at, true)
+		await _frames(1)
+		_mouse(at, false)
+	if rng.below(60) == 0:  # turn the device in the middle of whatever is happening
+		last_action += ", then turned"
+		view.size = Vector2i(view.size.y, view.size.x)
+		await _frames(3)
+		_check_way_on()
 	if rng.below(12) == 0 and main.screen_name == "table" and main.sheet == null:
 		await _drag()
+
+
+## Whatever the screen, there must be something left to press.
+func _check_way_on() -> void:
+	var targets: Array = []
+	_collect(main.sheet if main.sheet else main.screen, targets)
+	if targets.is_empty() and main.screen_name != "won" and not main._moving:
+		await _frames(40)
+		_collect(main.sheet if main.sheet else main.screen, targets)
+		if targets.is_empty():
+			problems.append("nothing to press on '%s' after %s" % [main.screen_name, last_action])
 
 
 func _press_pad() -> void:

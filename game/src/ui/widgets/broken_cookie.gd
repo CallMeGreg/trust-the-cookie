@@ -2,16 +2,19 @@ class_name BrokenCookie
 extends Control
 ## A cookie just broken open, its slip rising out of the glow.
 
-var _left := Style.image(Style.texture("sprites/cookie_a_l.png"))
-var _right := Style.image(Style.texture("sprites/cookie_a_r.png"))
+var _left: TextureRect
+var _right: TextureRect
 var _slip := Style.image(Style.texture("sprites/slip_curl.png"))
 
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
+	var halves := CookieSplit.halves("cookie_a")
+	_left = halves[0]
+	_right = halves[1]
+	Juice.enable(_slip)
 	for c: TextureRect in [_slip, _left, _right]:
 		add_child(c)
-		Juice.enable(c)
 	resized.connect(_place)
 
 

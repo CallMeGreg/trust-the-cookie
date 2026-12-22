@@ -30,6 +30,6 @@ static func read(path: String) -> Dictionary:
 
 
 static func erase(path: String) -> void:
-	for candidate: String in [path, path + ".bak", path + ".tmp"]:
+	for candidate: String in [path + ".bak", path + ".tmp", path]:  # the backup first, or a crash here could bring it back
 		if FileAccess.file_exists(candidate):
 			DirAccess.remove_absolute(candidate)

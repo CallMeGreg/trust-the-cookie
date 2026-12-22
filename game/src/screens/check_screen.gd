@@ -36,7 +36,7 @@ func build() -> void:
 		_go.set_text_pair("Crack the last cookie")
 	_go.pressed.connect(_leave)
 	if s.lesson and s.day == 1:
-		_coach.show_note({"title": "What wins gets stronger.", "text": "Only the meal that clears the day counts: its lucky numbers heat up and its pattern gains a level. Meals you didn't need pay cash.", "step": 6})
+		_coach.show_note({"title": "What wins gets stronger.", "text": "The meal that cleared the day heats up its lucky numbers and levels up its pattern. Meals you didn't need pay cash.", "step": 6})
 
 
 static func rows_for(st: RunState) -> Array:

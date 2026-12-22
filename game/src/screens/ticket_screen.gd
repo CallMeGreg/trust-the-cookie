@@ -152,12 +152,11 @@ class TicketCard:
 		if chosen:
 			Draw.icon(self, Vector2(size.x - pad - 10, pad + fs * 0.5), 20.0, Style.icon("check"), Style.BURGUNDY)
 		var cell := (size.x - pad * 2.0) / 6.0
-		var rad := minf(cell * 0.41, size.y * 0.15)
+		var rad := minf(cell * 0.38, size.y * 0.145)
 		var cy := pad + fs + (22.0 if roomy else 12.0) + rad
 		for i in 6:
 			var c := Vector2(pad + (i + 0.5) * cell, cy)
-			draw_circle(c, rad, Style.BURGUNDY, false, 2.0, true)
-			Draw.text(self, c, str(numbers[i]), roundi(rad * 1.12), Style.Face.BLACK, Style.BURGUNDY)
+			Draw.number_box(self, c, rad, numbers[i], Style.BURGUNDY, Color.TRANSPARENT, Color(Style.BURGUNDY, 0.6), 1.6)
 		var small := Style.px(15 if roomy else 14)
 		var y := cy + rad + (26.0 if roomy else 16.0)
 		var text := shape.good_at

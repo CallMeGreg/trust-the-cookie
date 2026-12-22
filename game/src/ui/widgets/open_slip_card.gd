@@ -70,7 +70,7 @@ func _place() -> void:
 func _draw() -> void:
 	if sold or fortune < 0:
 		Draw.dashed_box(self, Rect2(Vector2.ONE, size - Vector2.ONE * 2.0), Color(Style.GOLD, 0.3), 4.0, 1.2, 8.0)
-		Draw.text(self, size / 2.0, "slip taken" if sold else "no slip today", Style.px(13), Style.Face.SANS, Style.CREAM_FAINT)
+		Draw.text(self, size / 2.0, "already yours" if sold else "no slip today", Style.px(13), Style.Face.SANS, Style.CREAM_FAINT)
 		return
 	super()
 	var def := Content.fortunes[fortune]

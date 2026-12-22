@@ -6,7 +6,9 @@ enum Look { PRIMARY, DARK, GHOST }
 var title: Label
 var sub: Label
 var glyph: TextureRect
+var quiet := false  # the crack makes its own sound
 var _look: Look
+var _deaf := false
 
 
 func _init(text_: String, look := Look.DARK, sub_ := "", icon_ := "") -> void:
@@ -47,6 +49,7 @@ func _init(text_: String, look := Look.DARK, sub_ := "", icon_ := "") -> void:
 			paint.call("disabled", Color.TRANSPARENT, Color.TRANSPARENT)
 	add_theme_stylebox_override("focus", focus_ring())
 	button_down.connect(_on_down)
+	pressed.connect(func() -> void: GameButton.drop_click_focus(self))
 	button_up.connect(func() -> void: Juice.pop(self, 0.02, 0.18))
 	resized.connect(_place)
 
@@ -58,7 +61,28 @@ static func focus_ring() -> StyleBoxFlat:
 	return f
 
 
+## A button that was clicked keeps focus invisibly, and the next Enter would press it again.
+static func drop_click_focus(c: Control) -> void:
+	if c.is_inside_tree() and c.has_focus() and not c.has_focus(true):
+		c.release_focus()
+
+
+## Ignores presses for a moment, so a double tap never presses what the button has just turned into.
+func rest(seconds := 0.3) -> void:
+	if not is_inside_tree():
+		return
+	_deaf = true
+	get_tree().create_timer(seconds).timeout.connect(func() -> void: _deaf = false)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if _deaf and event.is_pressed():
+		accept_event()
+
+
 func set_text_pair(text_: String, sub_ := "") -> void:
+	if text_ != title.text or sub_ != sub.text:
+		rest()
 	title.text = text_
 	sub.text = sub_
 	accessibility_name = text_ if sub_ == "" else text_ + ", " + sub_
@@ -117,8 +141,9 @@ func _place() -> void:
 
 
 func _on_down() -> void:
-	Haptics.tap(Haptics.Tap.LIGHT if _look != Look.PRIMARY else Haptics.Tap.MEDIUM)
-	Sfx.play("button_primary" if _look == Look.PRIMARY else "button")
+	if not quiet:
+		Haptics.tap(Haptics.Tap.LIGHT if _look != Look.PRIMARY else Haptics.Tap.MEDIUM)
+		Sfx.play("button_primary" if _look == Look.PRIMARY else "button")
 	if not Juice.calm():
 		Juice.enable(self)
 		Juice.tween(self).tween_property(self, "offset_transform_scale", Vector2.ONE * 0.975, 0.05)
@@ -135,7 +160,8 @@ class Glyph:
 		_icon = Style.icon(icon_)
 		accessibility_name = label_
 		tooltip_text = label_
-		custom_minimum_size = Vector2(44, 44)
+		custom_minimum_size = Vector2(50, 50)  # 44 points even on the smallest phone, where the layout is scaled down
+		pressed.connect(func() -> void: GameButton.drop_click_focus(self))
 		for state: String in ["normal", "hover", "pressed", "disabled"]:
 			add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		add_theme_stylebox_override("focus", GameButton.focus_ring())

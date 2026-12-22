@@ -11,11 +11,13 @@ static func table_note(run: RunController, picked: int) -> Dictionary:
 		return _first_meal(run, picked)
 	if s.day == 2 and s.meal_index == 0:
 		if s.phase == RunState.Phase.BOXING:
-			return {} if picked >= 0 else _note("Box one for later.", "It waits through every plate, meal and night until you crack it or swap it.")
+			return {} if picked >= 0 else _note("Box one for later.", "It waits for you. Later plates can use it as if it were on the plate.")
 		if s.meal.is_empty() and s.plates == 1 and picked < 0 and s.box == s.box_before:
 			var hits := s.plate.filter(func(c: int) -> bool: return run.env().is_hit(c)).map(func(c: int) -> int: return Cookie.num(c))
 			if hits.size() >= 2:
 				return _note("The To-Go Box is open.", "%d and %d are both lucky. Which one do you want now, and which one later? Crack one, box the other." % hits.slice(0, 2))
+		if s.meal.size() == 1 and picked < 0 and s.boxed():
+			return _note("The box is a fourth choice.", "Tap it to see what %d would do. It stays between meals and overnight, until you crack it or swap it." % Cookie.num(s.box))
 		if s.meal.size() == 2 and picked < 0 and s.send_backs == Content.SEND_BACKS:
 			return _note("Nothing you want? Send it back.", "Three new cookies arrive and your box stays as it is. You get %d send-backs a day." % Content.SEND_BACKS)
 	return {}
@@ -26,17 +28,17 @@ static func _first_meal(run: RunController, picked: int) -> Dictionary:
 	match s.meal.size():
 		0:
 			if picked < 0:
-				return _note("Tap a cookie.", "Every cookie holds a number. The first tap shows what it would do. Nothing is final until you crack it.", 1)
+				return _note("Tap a cookie to preview it.", "Nothing is final until you tap again to crack.", 1)
 			return _note("Tap again to crack it.", "Five cracked cookies make a meal.", 1)
 		1:
 			var c := s.meal[0]
 			if run.env().is_hit(c):
-				return _note("%d is on your ticket. That's a hit." % Cookie.num(c), "Every hit adds that number's Heat, the little pepper, to Ticket. None of these three is on your ticket.", 2)
-			return _note("Look for your ticket numbers.", "A cookie marked LUCKY is on your ticket. Cracking it is a hit, and adds its Heat to Ticket.", 2)
+				return _note("%d is on your ticket. That's a hit." % Cookie.num(c), "Every crack adds 10 Base. A hit also adds its Heat, the little pepper, to Ticket.", 2)
+			return _note("Look for your ticket numbers.", "Every crack adds 10 Base. A cookie marked LUCKY is a hit, and also adds its Heat to Ticket.", 2)
 		2:
 			return _note("Three numbers multiply.", "Base × Pattern × Ticket makes your Luck. Today needs %s." % Style.number(s.target), 3)
 		3:
-			return _note("Now look for a pattern.", "Repeats, runs and equal steps raise Pattern. Tap Pattern up there to see them all.", 4)
+			return _note("Now look for a pattern.", "Repeats, runs and equal steps raise Pattern. Only the best one scores. Tap Pattern to see them all.", 4)
 		4:
 			return _two_futures(run)
 	return {}
@@ -56,7 +58,8 @@ static func _two_futures(run: RunController) -> Dictionary:
 	var parts: PackedStringArray = []
 	for w: Array in ways.slice(0, 2):
 		var r: ScoreResult = w[1]
-		parts.append("%d makes a %s and heats %s." % [w[0], Content.patterns[r.pattern_id].name, _count_words(r.distinct)])
+		var lifted := r.pattern_lines.any(func(l: Array) -> bool: return l[2] == Lesson.FORTUNE)
+		parts.append("%d makes a %s%s and heats %s." % [w[0], Content.patterns[r.pattern_id].name, ", lifted by your fortune," if lifted else "", _count_words(r.distinct)])
 	return _note("Both clear the day.", " ".join(parts) + " What wins gets stronger, so pick the one you want more of.", 5)
 
 

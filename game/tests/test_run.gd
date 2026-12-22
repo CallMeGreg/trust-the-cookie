@@ -403,6 +403,74 @@ func test_known_odds() -> void:
 	same(RunController.plate_chance(3, 1, 3), 1.0, "the whole bag is dealt")
 
 
+func test_odds_count_a_box_that_a_send_back_would_unlock() -> void:
+	var run := with_curse(Q.NONE, 8)
+	var s := run.s
+	s.ticket.assign([7, 8, 9, 22, 23, 24])
+	s.heat.fill(0)
+	for n in s.ticket:
+		s.heat[n] = 5
+	s.levels.fill(0)
+	s.levels[Content.Pattern.SHORT_RUN] = 2
+	s.fortunes.assign([F.R11])
+	s.ages.assign([0])
+	s.meal.assign([Cookie.make(7, 0, 0, 901), Cookie.make(16, 1, 0, 902), Cookie.make(8, 0, 0, 903), Cookie.make(30, 4, 0, 904)])
+	s.plate.assign([Cookie.make(1, 0, 0, 905), Cookie.make(13, 0, 0, 906), Cookie.make(36, 0, 0, 907)])
+	s.box = Cookie.make(9, 2, 0, 908)
+	s.box_before = s.box
+	s.send_backs = 1
+	s.target = 9000
+	run._env = null
+	same(run.preview(RunController.BOX_SLOT).luck, 6800, "the boxed 9 now")
+	same([run.odds().box, run.odds().chance], [true, 1.0], "after the last send-back it clears")
+	run.send_back()
+	same(run.preview(RunController.BOX_SLOT).luck, 10200, "and it really does")
+
+
+func test_growth_preview_matches_growth() -> void:
+	for i in 12:
+		var run := new_run("GROW-%d" % i)
+		run.sit_down()
+		while run.s.meal.size() < 4:
+			run.crack(0)
+			if run.s.phase == Phase.BOXING:
+				run.keep(1)
+		run.s.target = 1
+		var told := run.growth_if_cracked(2)
+		run.crack(2)
+		same(run.s.check.heat.map(func(h: Array) -> int: return h[0]), Array(told.heat), "numbers that heat up")
+		same(run.s.check.level[0] if not run.s.check.level.is_empty() else 0, told.pattern, "pattern that levels up")
+
+
+func test_charm_previews_tell_the_truth() -> void:
+	for kind in Content.charms.size():
+		var run := with_curse(Q.NONE, 4)
+		var s := run.s
+		s.fortunes.assign([F.C10, F.C11, F.R01])
+		s.ages.assign([0, 0, 0])
+		s.meal.assign([Cookie.make(10, 0, 0, 901), Cookie.make(11, 1, 0, 902)])
+		s.charms.assign([kind])
+		run._env = null
+		var slot := 1 if Content.charms[kind].targets_cookie else -1
+		var c := run.option(1)
+		var value: int = {Content.Charm.THREAD: (Cookie.tag(c) + 1) % 5, Content.Charm.HORSESHOE: Cookie.num(c) - 1 if Cookie.num(c) > 1 else 2, Content.Charm.WISHBONE: 10}.get(kind, 0)
+		var before := JSON.stringify(s.to_dict())
+		var told := run.preview_charm(0, slot, value).luck
+		same(JSON.stringify(s.to_dict()), before, "previewing %s changed something" % Content.charms[kind].name)
+		check(run.use_charm(0, slot, value), Content.charms[kind].name)
+		same(run.preview(1).luck if slot >= 0 else run.standing().luck, told, Content.charms[kind].name)
+
+
+func test_a_finished_run_is_recorded_once() -> void:
+	var p := Profile.new(false)
+	var s := RunState.new()
+	s.run_id = "a"
+	s.phase = Phase.WON
+	p.record_run(s)
+	p.record_run(s)
+	same([p.runs.size(), p.seat_wins[0]], [1, 1], "recorded twice")
+
+
 func test_one_away_hint_from_the_wireframe() -> void:
 	var run := with_curse(Q.NONE, 11)
 	var s := run.s
@@ -451,6 +519,14 @@ func test_guided_first_day() -> void:
 	run.crack(0)
 	check(run.can_send_back(), "send back opens on the third plate")
 	check(s.plate.all(func(c: int) -> bool: return s.heat[Cookie.num(c)] == 0), "which has nothing useful")
+
+
+func test_a_missed_seven_comes_back() -> void:
+	var run := RunController.begin_lesson("FIRST")
+	run.sit_down()
+	run.crack(1)
+	run.crack(0)
+	check(run.s.plate.any(func(c: int) -> bool: return Cookie.num(c) == 7), "the third plate offers another 7: %s" % [run.s.plate.map(Cookie.describe)])
 
 
 func test_any_first_pick_still_reaches_two_futures() -> void:

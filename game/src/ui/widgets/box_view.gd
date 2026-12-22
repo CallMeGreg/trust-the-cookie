@@ -11,12 +11,13 @@ var inviting := false
 var dim := false
 var _back := Style.image(Style.texture("sprites/box_back.png"))
 var _front := Style.image(Style.texture("sprites/box_front.png"))
-var _shadow := Style.image(Style.texture("sprites/box_front_shadow.png"), Color(0, 0, 0, 0.55))
+var _shadow := Style.image(Style.texture("sprites/box_back_shadow.png"), Color(0, 0, 0, 0.55))  # holds the whole box
 var _inside := Style.image(null)
 var _glow := Style.image(Style.texture("ui/glow_soft.png"), Color(Style.GOLD, 0.0))
 var _slip := Paper.new()
 var _figure := Control.new()
 var _luck := Pill.new("", Color("1b0b07"), Style.GOLD_LIGHT, 12.0)
+var _lucky := Pill.new("", Style.JADE_LIGHT, Color("062a20"), 9.5)
 var _caption := Style.fitted("To-Go Box", 11, 8, Style.Face.BOLD, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 var _tag_lit := true
 
@@ -25,17 +26,17 @@ func _init() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
 	Juice.enable(self)
 	Juice.enable(_inside)
-	for layer: Control in [_glow, _shadow, _back, _inside, _front, _slip, _luck, _caption]:
+	for layer: Control in [_glow, _shadow, _back, _inside, _front, _slip, _lucky, _luck, _caption]:
 		add_child(layer)
 	_slip.add_child(_figure)
 	_figure.mouse_filter = MOUSE_FILTER_IGNORE
 	_figure.draw.connect(_draw_slip)
 	_luck.visible = false
+	_lucky.visible = false
 	resized.connect(_place)
 
 
-func show_cookie(c: int, hit_: bool, tag_lit: bool, animate := false) -> void:
-	var was := cookie
+func show_cookie(c: int, hit_: bool, tag_lit: bool, heat := 0) -> void:
 	cookie = c
 	hit = hit_
 	_tag_lit = tag_lit
@@ -43,13 +44,13 @@ func show_cookie(c: int, hit_: bool, tag_lit: bool, animate := false) -> void:
 	_slip.visible = c != Cookie.NONE
 	_slip.ring = Style.JADE_LIGHT if hit else Color.TRANSPARENT
 	_luck.visible = false
+	_lucky.visible = hit
+	_lucky.set_text("LUCKY +%d" % heat)
 	if c != Cookie.NONE:
 		_inside.texture = Style.texture("sprites/%s.png" % CookieCard.VARIANTS[Cookie.uid(c) % CookieCard.VARIANTS.size()])
 	accessibility_name = "To-Go Box, " + (Cookie.describe(c) + (", lucky" if hit else "") if c != Cookie.NONE else "empty")
 	_figure.queue_redraw()
 	_place()
-	if animate and c != Cookie.NONE and c != was:
-		_drop()
 
 
 func show_luck(value: int, clears: bool) -> void:
@@ -88,14 +89,54 @@ func slip_rect() -> Rect2:
 	return _slip.get_global_rect()
 
 
-func _drop() -> void:
+## A cookie flies in from the plate, hangs over the open box and drops. `from` is where it was, in global space.
+func receive(from: Rect2) -> void:
 	if Juice.calm():
 		return
-	Juice.reset(_inside)
-	_inside.offset_transform_position = Vector2(0, -size.y * 0.7)
+	_inside.visible = false
+	_slip.modulate.a = 0.0
+	_lucky.modulate.a = 0.0
+	var flying := Style.image(_inside.texture)
+	Juice.enable(flying)
+	flying.z_index = 5
+	flying.size = _inside.size
+	flying.position = _inside.position
+	add_child(flying)
+	var above := Vector2(0, -_inside.size.y * 0.8)
+	var start := from.get_center() - _inside.get_global_rect().get_center()
+	var grown := from.size.x / _inside.size.x
+	var fly := func(k: float) -> void:
+		var e := 1.0 - pow(1.0 - k, 2.0)
+		flying.offset_transform_position = start.lerp(above, e) + Vector2(0, -34.0 * sin(k * PI))
+		flying.offset_transform_scale = Vector2.ONE * lerpf(grown, 1.0, e)
+		flying.offset_transform_rotation = 0.5 * sin(k * PI)
+	fly.call(0.0)
 	var t := Juice.tween(self)
-	t.tween_property(_inside, "offset_transform_position", Vector2.ZERO, 0.22).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	Juice.pop(self, 0.05, 0.24)
+	t.tween_method(fly, 0.0, 1.0, 0.19)
+	t.tween_callback(func() -> void:
+		flying.queue_free()
+		_inside.visible = cookie != Cookie.NONE
+		_inside.offset_transform_position = above)
+	t.tween_property(_inside, "offset_transform_position", Vector2.ZERO, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_callback(func() -> void:
+		Sfx.play("box_drop")
+		Sfx.play("box_close", -5.0, 1.0, 0.12)
+		Haptics.tap(Haptics.Tap.SOFT)
+		_slip.modulate.a = 1.0
+		_lucky.modulate.a = 1.0
+		Juice.pop(self, 0.07, 0.26))
+
+
+func break_open(crumbs: Crumbs, on_snap: Callable) -> void:
+	var look := CookieCard.VARIANTS[Cookie.uid(cookie) % CookieCard.VARIANTS.size()]
+	var rect := Rect2(_inside.position, _inside.size)
+	show_cookie(Cookie.NONE, false, false)
+	var split := CookieSplit.new()
+	split.z_index = 4
+	add_child(split)
+	split.play(look, rect, func() -> void:
+		crumbs.burst(crumbs.get_global_transform().affine_inverse() * (global_position + rect.get_center()), 6, 0.8, 40.0)
+		on_snap.call())
 
 
 func _place() -> void:
@@ -109,13 +150,17 @@ func _place() -> void:
 		CookieCard.put(layer, r)
 	CookieCard.put(_shadow, Rect2(r.position + Vector2(5, 6), r.size))
 	CookieCard.put(_glow, r.grow(w * 0.42))
-	var inside := w * 0.56
-	CookieCard.put(_inside, Rect2(r.position.x + (w - inside) / 2.0, r.position.y + h * 0.03, inside, inside * 0.92))
-	var slip := Vector2(w * 0.66, maxf(h * 0.32, 22.0))
-	CookieCard.put(_slip, Rect2(Vector2(size.x / 2.0 - slip.x / 2.0, r.position.y + h * 0.54), slip))
+	# where a cookie rests, from assets/sprites/manifest.json
+	var inside := w * 0.52
+	var tall := inside * 0.93
+	CookieCard.put(_inside, Rect2(r.position + Vector2(w * 0.5075 - inside / 2.0, h * 0.655 - tall), Vector2(inside, tall)))
+	var slip := Vector2(w * 0.76, maxf(h * 0.37, 24.0))
+	CookieCard.put(_slip, Rect2(Vector2(size.x / 2.0 - slip.x / 2.0, r.position.y + h * 0.56), slip))
 	_figure.size = slip
+	_lucky.font_size = minf(9.5, 12.0 / App.settings.text_scale())
+	_lucky.center_at(Vector2(size.x / 2.0, _slip.position.y))
 	_luck.font_size = minf(12.0, 15.0 / App.settings.text_scale())
-	_luck.center_at(Vector2(size.x / 2.0, r.position.y + h * 0.97))
+	_luck.center_at(Vector2(size.x / 2.0, r.position.y + h * 0.985))
 	CookieCard.put(_caption, Rect2(0, size.y - cap, size.x, cap))
 	_caption.visible = not _luck.visible
 
@@ -124,13 +169,13 @@ func _draw_slip() -> void:
 	if cookie == Cookie.NONE:
 		return
 	var s := _figure.size
-	var fs := roundi(s.y * 0.72)
+	var fs := roundi(s.y * 0.74)
 	var text := str(Cookie.num(cookie))
 	var w := Draw.width(text, fs, Style.Face.BLACK)
 	var icon := s.y * 0.46
 	var x := (s.x - w - icon - 4.0) / 2.0
-	Draw.text(_figure, Vector2(x, s.y / 2.0), text, fs, Style.Face.BLACK, Style.BURGUNDY, HORIZONTAL_ALIGNMENT_LEFT)
-	Draw.icon(_figure, Vector2(x + w + 4.0 + icon / 2.0, s.y / 2.0), icon, Style.tag_icon(Cookie.tag(cookie)), Color(Style.BURGUNDY, 1.0 if _tag_lit else 0.4))
+	Draw.text(_figure, Vector2(x, s.y * 0.53), text, fs, Style.Face.BLACK, Style.BURGUNDY, HORIZONTAL_ALIGNMENT_LEFT)
+	Draw.icon(_figure, Vector2(x + w + 4.0 + icon / 2.0, s.y * 0.53), icon, Style.tag_icon(Cookie.tag(cookie)), Color(Style.BURGUNDY, 1.0 if _tag_lit else 0.4))
 
 
 func _gui_input(event: InputEvent) -> void:

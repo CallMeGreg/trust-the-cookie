@@ -43,6 +43,13 @@ static func nine(ci: CanvasItem, tex: Texture2D, r: Rect2, margin: Vector4, texe
 				ci.draw_texture_rect_region(tex, dst, Rect2(sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j]), tint)
 
 
+## A lucky number as it is printed on the ticket: boxed like a line on an order pad.
+static func number_box(ci: CanvasItem, center: Vector2, radius: float, number: int, ink: Color, fill := Color.TRANSPARENT, line := Color.TRANSPARENT, line_width := 1.4) -> void:
+	var half := Vector2(radius * 1.12, radius)
+	ci.draw_style_box(Style.box(fill, line, line_width, radius * 0.42), Rect2(center - half, half * 2.0))
+	text(ci, center, str(number), roundi(radius * 1.22), Style.Face.BLACK, ink)
+
+
 static func dashed_box(ci: CanvasItem, r: Rect2, color: Color, dash := 5.0, width := 1.2, radius := 8.0) -> void:
 	var points := PackedVector2Array()
 	for corner in 4:

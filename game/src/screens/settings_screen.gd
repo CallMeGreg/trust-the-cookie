@@ -1,6 +1,8 @@
 extends Screen
 ## Comfort first. Every option works mid-run.
 
+static var from_title := true
+
 var _bar := TopBar.new("Settings")
 var _scroll := ScrollContainer.new()
 var _body := VBoxContainer.new()
@@ -87,7 +89,7 @@ func _ask_replay() -> void:
 
 
 func back() -> void:
-	if App.has_run():
+	if App.has_run() and not from_title:
 		main.follow_run()
 	else:
 		main.show_screen("title")

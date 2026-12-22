@@ -12,8 +12,8 @@ var rarity := 0
 var is_broken := false
 var _whole := Style.image(null)
 var _shadow := Style.image(null, Color(0, 0, 0, 0.6))
-var _left := Style.image(null)
-var _right := Style.image(null)
+var _left: TextureRect
+var _right: TextureRect
 var _glow := Style.image(Style.texture("ui/glow_soft.png"), Color(1.0, 0.8, 0.4, 0.0))
 var _slip := Style.image(Style.texture("sprites/slip_curl.png"))
 var _crumbs := Crumbs.new()
@@ -32,12 +32,13 @@ func _init(rarity_: int) -> void:
 	var look := LOOKS[rarity]
 	_whole.texture = Style.texture("sprites/%s.png" % look)
 	_shadow.texture = Style.texture("sprites/%s_shadow.png" % look)
-	_left.texture = Style.texture("sprites/%s_l.png" % look)
-	_right.texture = Style.texture("sprites/%s_r.png" % look)
+	var halves := CookieSplit.halves(look)
+	_left = halves[0]
+	_right = halves[1]
 	_crumbs.atlas = CRUMBS[rarity]
 	for c: Control in [_glow, _shadow, _embers, _slip, _whole, _left, _right, _crumbs]:
 		add_child(c)
-	for c: Control in [_whole, _left, _right, _slip]:
+	for c: Control in [_whole, _slip]:
 		Juice.enable(c)
 	_slip.modulate.a = 0.0
 	_left.visible = false

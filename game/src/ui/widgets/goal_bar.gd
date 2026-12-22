@@ -37,7 +37,7 @@ func _draw() -> void:
 	var mid := (size.y - 13) / 2.0 - 1.0
 	var w := Draw.text(self, Vector2(0, mid), "Target", small, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_LEFT)
 	Draw.text(self, Vector2(w + 6, mid), Style.number(target), Style.px(15.5), Style.Face.BLACK, Style.CREAM, HORIZONTAL_ALIGNMENT_LEFT)
-	w = Draw.text(self, Vector2(size.x, mid), need_text, Style.px(15.5), Style.Face.BLACK, Style.CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+	w = Draw.text(self, Vector2(size.x, mid - 0.5), need_text, Style.px(18), Style.Face.BLACK, Style.CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
 	Draw.text(self, Vector2(size.x - w - 6, mid), need_label, small, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
 
 	draw_style_box(Style.box(Color(0.05, 0.015, 0.01, 0.8), Color(Style.GOLD, 0.5), 1.0, 6.5), bar)

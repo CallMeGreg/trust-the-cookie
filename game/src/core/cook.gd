@@ -3,10 +3,10 @@ class_name Cook
 
 const LUCKY: PackedStringArray = ["Saw that from the kitchen.", "Never seen the bell ring itself before.", "Five for five. Pie's on me someday.", "I'd frame this one."]
 const BREAKFAST: PackedStringArray = ["In and out before the coffee cooled.", "You didn't even open the menu.", "Quick one. I respect that.", "Barely warmed the seat."]
-const CLOSE: PackedStringArray = ["Cut it close. I'd left the grill on for you.", "Last plate, huh. Every time.", "I was reaching for the lights.", "My ticket says you owed me one more minute."]
+const CLOSE: PackedStringArray = ["Cut it close. I'd left the grill on for you.", "Last plate. I kept the light on.", "I was reaching for the lights.", "My ticket says you owed me one more minute."]
 const CURSED: PackedStringArray = ["Strange night. You did fine.", "Sorry about the lights. They do that.", "Something was off with the oven. Not with you.", "Don't mention the draft. There's no draft."]
 const HUGE: PackedStringArray = ["Leave some for the rest of us.", "That's more than the register goes up to.", "I had to turn the check over to fit it."]
-const NO_HITS: PackedStringArray = ["No luck at all. Somehow.", "Not one of your numbers. You eat anyway.", "Funny way to win."]
+const NO_HITS: PackedStringArray = ["Not one hit. Still got fed.", "Not one of your numbers. You eat anyway.", "Funny way to win."]
 const BY_PATTERN := {
 	Content.Pattern.LOOSE: ["Loose change still spends.", "A bit of everything. That's a diner."],
 	Content.Pattern.PAIR: ["Two of the same. Good company for coffee.", "A pair. Table for two next time?"],
@@ -20,7 +20,7 @@ const BY_PATTERN := {
 	Content.Pattern.PERFECT_RUN: ["Five in a row. I called my sister.", "Perfect. Don't tell anyone it happens here."],
 	Content.Pattern.FULL_HOUSE: ["Full house. Quiet night, too.", "Every seat taken, on one plate."],
 	Content.Pattern.FOUR: ["Four the same. Did you bake these?", "I only put two of those in."],
-	Content.Pattern.FIVE: ["All five. I'm closing early.", "That's not possible. Nice work."],
+	Content.Pattern.FIVE: ["All five. I'm closing early.", "All five. I counted twice."],
 }
 const HOUSE: PackedStringArray = ["Forget it. Get some sleep.", "I rounded up. Don't make it a habit.", "You looked tired. It's covered."]
 const LOST: PackedStringArray = ["Door's always open.", "Same stool tomorrow?", "It wasn't the cookies. It's never the cookies.", "I'll keep your cup."]

@@ -59,7 +59,10 @@ func note_crack(cookie: int) -> void:
 	numbers[key] = numbers.get(key, 0) + 1
 
 
+## Safe to call more than once for the same run.
 func record_run(s: RunState) -> void:
+	if s.run_id != "" and runs.any(func(r: Dictionary) -> bool: return r.get("id", "") == s.run_id):
+		return
 	var won := s.phase == RunState.Phase.WON
 	if won:
 		seat_wins[s.seat - 1] += 1
@@ -69,6 +72,7 @@ func record_run(s: RunState) -> void:
 	if s.lesson:
 		taught = true
 	runs.push_front({
+		"id": s.run_id,
 		"seed": s.seed_text, "seat": s.seat, "shape": s.shape, "won": won, "day": s.day, "best": s.best_meal,
 		"breaks": s.lucky_breaks, "gave_up": s.gave_up, "lesson": s.lesson,
 		"fortunes": s.fortunes.map(func(f: int) -> String: return Content.fortunes[f].key),

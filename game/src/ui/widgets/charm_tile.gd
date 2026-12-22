@@ -47,9 +47,10 @@ func _place() -> void:
 	_art.position = Vector2(5, size.y * 0.08)
 	_art.size = Vector2(size.x - 10, size.y * 0.52)
 	_name.position = Vector2(3, size.y * 0.61)
-	_name.size = Vector2(size.x - 6, size.y * 0.36)
+	var room := Vector2(size.x - 6, size.y * 0.36)
 	if charm >= 0:
-		_name.add_theme_font_size_override("font_size", Style.fit_size(_name.text, Style.Face.BOLD, _name.size, Style.px(11.5), 7, -3.0))
+		_name.add_theme_font_size_override("font_size", Style.fit_size(_name.text, Style.Face.BOLD, room, Style.px(11.5), 7, -3.0))
+	_name.size = room
 
 
 func _draw() -> void:

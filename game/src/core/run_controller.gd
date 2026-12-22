@@ -175,7 +175,8 @@ func is_last_cookie() -> bool:
 
 
 ## Known odds for the fifth cookie: how many of the cookies left in the bag would clear the day after a send-back, which
-## numbers they are, and the chance that a fresh plate holds at least one.
+## numbers they are, and the chance that a fresh plate holds at least one. `box` is true when spending the send-back is
+## itself enough to make the boxed cookie clear, which Nothing ventured can do.
 func odds() -> Dictionary:
 	var left := s.remaining()
 	var after := env() if s.send_backs == 0 else _make_env(s.send_backs - 1)
@@ -186,7 +187,36 @@ func odds() -> Dictionary:
 			outs += 1
 			if not numbers.has(Cookie.num(c)):
 				numbers.append(Cookie.num(c))
-	return {"left": left.size(), "outs": outs, "numbers": numbers, "chance": plate_chance(left.size(), outs, plate_size())}
+	var box := s.send_backs > 0 and s.box_before != Cookie.NONE and clears(Scoring.score(after, _with(s.meal, s.box_before)).luck)
+	return {"left": left.size(), "outs": outs, "numbers": numbers, "box": box,
+		"chance": 1.0 if box else plate_chance(left.size(), outs, plate_size())}
+
+
+## What would get stronger if this cookie completed the meal and cleared the day.
+func growth_if_cracked(slot: int) -> Dictionary:
+	var meal := _with(s.meal, option(slot))
+	var warm: Array[int] = []
+	for n in s.ticket:
+		if meal.any(func(c: int) -> bool: return Cookie.num(c) == n):
+			warm.append(n)
+	return {"heat": warm, "pattern": Scoring.score(env(), meal).pattern_id}
+
+
+## The meal as it would score with a charm used: with the changed cookie cracked, or as it stands for charms that change
+## none. Nothing is spent.
+func preview_charm(index: int, slot := -1, value := 0) -> ScoreResult:
+	var charm := s.charms[index]
+	var e := _make_env(s.send_backs + (1 if charm == Content.Charm.CLOVER else 0))
+	var cookie := option(slot)
+	match charm:
+		Content.Charm.PENNY: e.extra_base += 25
+		Content.Charm.JADE: e.jade_coins += 1
+		Content.Charm.CAT:
+			e.extra_base += 20
+			cookie = Cookie.with_tag(cookie, Content.Tag.MISFORTUNE)
+		Content.Charm.THREAD: cookie = Cookie.with_tag(cookie, value)
+		Content.Charm.HORSESHOE, Content.Charm.WISHBONE: cookie = Cookie.with_num(cookie, value)
+	return Scoring.score(e, _with(s.meal, cookie) if option(slot) != Cookie.NONE else s.meal, true)
 
 
 static func plate_chance(left: int, outs: int, size: int) -> float:
@@ -734,6 +764,7 @@ func _settle() -> void:
 	s.phase = Phase.SCORED
 	var record := r.to_dict()
 	record.cookies = s.meal.duplicate()
+	record.lit = s.meal.map(func(c: int) -> int: return int(env().is_hit(c)))  # growth may change this afterwards
 	record.name = Content.MEAL_NAMES[s.meal_index]
 	s.meals.append(record)
 	s.total += r.luck
