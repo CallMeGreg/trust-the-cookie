@@ -1,0 +1,1094 @@
+{
+ "_notes": {
+  "pixels": "size and bbox [x, y, w, h] are sprite pixels; pivot, opening and well are 0..1 of size",
+  "shadow": "1/4 scale of the same canvas, white RGB: draw it in the sprite's own rectangle, tinted black and offset to the lower right. Both box layers carry the shadow of the whole box: draw it once"
+ },
+ "sprites": {
+  "bell": {
+   "file": "bell.png",
+   "size": [
+    800,
+    788
+   ],
+   "bbox": [
+    6,
+    7,
+    787,
+    774
+   ],
+   "pivot": [
+    0.4988,
+    0.986
+   ],
+   "pivot_kind": "rest",
+   "shadow": {
+    "file": "bell_shadow.png",
+    "size": [
+     200,
+     197
+    ]
+   }
+  },
+  "box_back": {
+   "file": "box_back.png",
+   "size": [
+    720,
+    764
+   ],
+   "bbox": [
+    6,
+    6,
+    707,
+    392
+   ],
+   "pivot": [
+    0.5083,
+    0.9882
+   ],
+   "pivot_kind": "rest",
+   "shadow": {
+    "file": "box_back_shadow.png",
+    "size": [
+     180,
+     191
+    ]
+   },
+   "opening": {
+    "center": [
+     0.5054,
+     0.4035
+    ],
+    "width": 0.5623,
+    "height": 0.1869
+   },
+   "seat": {
+    "cookie_pivot": [
+     0.5075,
+     0.6687
+    ],
+    "cookie_width": 0.4899
+   },
+   "label_area": [
+    0.3372,
+    0.5676,
+    0.3605,
+    0.2781
+   ]
+  },
+  "box_front": {
+   "file": "box_front.png",
+   "size": [
+    720,
+    764
+   ],
+   "bbox": [
+    116,
+    318,
+    500,
+    439
+   ],
+   "pivot": [
+    0.5083,
+    0.9882
+   ],
+   "pivot_kind": "rest",
+   "shadow": {
+    "file": "box_front_shadow.png",
+    "size": [
+     180,
+     191
+    ]
+   },
+   "opening": {
+    "center": [
+     0.5054,
+     0.4035
+    ],
+    "width": 0.5623,
+    "height": 0.1869
+   },
+   "seat": {
+    "cookie_pivot": [
+     0.5075,
+     0.6687
+    ],
+    "cookie_width": 0.4899
+   },
+   "label_area": [
+    0.3372,
+    0.5676,
+    0.3605,
+    0.2781
+   ]
+  },
+  "broken_cookie": {
+   "file": "broken_cookie.png",
+   "size": [
+    900,
+    404
+   ],
+   "bbox": [
+    7,
+    7,
+    886,
+    389
+   ],
+   "pivot": [
+    0.5,
+    0.4988
+   ],
+   "pivot_kind": "center",
+   "shadow": {
+    "file": "broken_cookie_shadow.png",
+    "size": [
+     225,
+     101
+    ]
+   }
+  },
+  "charm_cat": {
+   "file": "charm_cat.png",
+   "size": [
+    360,
+    640
+   ],
+   "bbox": [
+    7,
+    6,
+    345,
+    627
+   ],
+   "pivot": [
+    0.4931,
+    0.9859
+   ],
+   "pivot_kind": "rest",
+   "shadow": {
+    "file": "charm_cat_shadow.png",
+    "size": [
+     90,
+     160
+    ]
+   }
+  },
+  "charm_clover": {
+   "file": "charm_clover.png",
+   "size": [
+    556,
+    640
+   ],
+   "bbox": [
+    6,
+    6,
+    543,
+    628
+   ],
+   "pivot": [
+    0.4991,
+    0.5
+   ],
+   "pivot_kind": "center",
+   "shadow": {
+    "file": "charm_clover_shadow.png",
+    "size": [
+     139,
+     160
+    ]
+   }
+  },
+  "charm_crystal": {
+   "file": "charm_crystal.png",
+   "size": [
+    456,
+    640
+   ],
+   "bbox": [
+    6,
+    7,
+    444,
+    626
+   ],
+   "pivot": [
+    0.5,
+    0.9875
+   ],
+   "pivot_kind": "rest",
+   "shadow": {
+    "file": "charm_crystal_shadow.png",
+    "size": [
+     114,
+     160
+    ]
+   }
+  },
+  "charm_horseshoe": {
+   "file": "charm_horseshoe.png",
+   "size": [
+    564,
+    640
+   ],
+   "bbox": [
+    7,
+    7,
+    549,
+    625
+   ],
+   "pivot": [
+    0.4991,
+    0.4992
+   ],
+   "pivot_kind": "center",
+   "shadow": {
+    "file": "charm_horseshoe_shadow.png",
+    "size": [
+     141,
+     160
+    ]
+   }
+  },
+  "charm_jade": {
+   "file": "charm_jade.png",
+   "size": [
+    612,
+    640
+   ],
+   "bbox": [
+    6,
+    7,
+    600,
+    626
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "pivot_kind": "center",
+   "shadow": {
+    "file": "charm_jade_shadow.png",
+    "size": [
+     153,
+     160
+    ]
+   }
+  },
+  "charm_penny": {
+   "file": "charm_penny.png",
+   "size": [
+    624,
+    640
+   ],
+   "bbox": [
+    7,
+    6,
+    610,
+    628
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "pivot_kind": "center",
+   "shadow": {
+    "file": "charm_penny_shadow.png",
+    "size": [
+     156,
+     160
+    ]
+   }
+  },
+  "charm_thread": {
+   "file": "charm_thread.png",
+   "size": [
+    596,
+    640
+   ],
+   "bbox": [
+    6,
+    7,
+    583,
+    626
+   ],
+   "pivot": [
+    0.3305,
+    0.9859
+   ],
+   "pivot_kind": "rest",
+   "shadow": {
+    "file": "charm_thread_shadow.png",
+    "size": [
+     149,
+     160
+    ]
+   }
+  },
+  "charm_wishbone": {
+   "file": "charm_wishbone.png",
+   "size": [
+    496,
+    640
+   ],
+   "bbox": [
+    7,
+    6,
+    482,
+    627
+   ],
+   "pivot": [
+    0.5,
+    0.4992
+   ],
+   "pivot_kind": "center",
+   "shadow": {
+    "file": "charm_wishbone_shadow.png",
+    "size": [
+     124,
+     160
+    ]
+   }
+  },
+  "chili": {
+   "file": "chili.png",
+   "size": [
+    512,
+    492
+   ],
+   "bbox": [
+    7,
+    7,
+    498,
+    478
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "pivot_kind": "center",
+   "shadow": {
+    "file": "chili_shadow.png",
+    "size": [
+     128,
+     123
+    ]
+   }
+  },
+  "chili_small": {
+   "file": "chili_small.png",
+   "size": [
+    96,
+    96
+   ],
+   "bbox": [
+    6,
+    6,
+    83,
+    84
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "pivot_kind": "center",
+   "shadow": {
+    "file": "chili_small_shadow.png",
+    "size": [
+     24,
+     24
+    ]
+   }
+  },
+  "cookie_a": {
+   "file": "cookie_a.png",
+   "size": [
+    792,
+    736
+   ],
+   "bbox": [
+    7,
+    7,
+    778,
+    722
+   ],
+   "pivot": [
+    0.4998,
+    0.9864
+   ],
+   "pivot_kind": "rest",
+   "shadow": {
+    "file": "cookie_a_shadow.png",
+    "size": [
+     198,
+     184
+    ]
+   }
+  },
+  "cookie_a_l": {
+   "file": "cookie_a_l.png",
+   "size": [
+    792,
+    736
+   ],
+   "bbox": [
+    7,
+    7,
+    444,
+    722
+   ],
+   "pivot": [
+    0.3011,
+    0.4817
+   ],
+   "pivot_kind": "mass",
+   "shadow": {
+    "file": "cookie_a_l_shadow.png",
+    "size": [
+     198,
+     184
+    ]
+   }
+  },
+  "cookie_a_r": {
+   "file": "cookie_a_r.png",
+   "size": [
+    792,
+    736
+   ],
+   "bbox": [
+    405,
+    8,
+    380,
+    702
+   ],
+   "pivot": [
+    0.7443,
+    0.4914
+   ],
+   "pivot_kind": "mass",
+   "shadow": {
+    "file": "cookie_a_r_shadow.png",
+    "size": [
+     198,
+     184
+    ]
+   }
+  },
+  "cookie_ancient": {
+   "file": "cookie_ancient.png",
+   "size": [
+    1000,
+    904
+   ],
+   "bbox": [
+    6,
+    7,
+    988,
+    889
+   ],
+   "pivot": [
+    0.4986,
+    0.9878
+   ],
+   "pivot_kind": "rest",
+   "shadow": {
+    "file": "cookie_ancient_shadow.png",
+    "size": [
+     250,
+     226
+    ]
+   }
+  },
+  "cookie_ancient_l": {
+   "file": "cookie_ancient_l.png",
+   "size": [
+    1000,
+    904
+   ],
+   "bbox": [
+    6,
+    7,
+    542,
+    887
+   ],
+   "pivot": [
+    0.2934,
+    0.4995
+   ],
+   "pivot_kind": "mass",
+   "shadow": {
+    "file": "cookie_ancient_l_shadow.png",
+    "size": [
+     250,
+     226
+    ]
+   }
+  },
+  "cookie_ancient_r": {
+   "file": "cookie_ancient_r.png",
+   "size": [
+    1000,
+    904
+   ],
+   "bbox": [
+    495,
+    8,
+    499,
+    866
+   ],
+   "pivot": [
+    0.734,
+    0.4971
+   ],
+   "pivot_kind": "mass",
+   "shadow": {
+    "file": "cookie_ancient_r_shadow.png",
+    "size": [
+     250,
+     226
+    ]
+   }
+  },
+  "cookie_b": {
+   "file": "cookie_b.png",
+   "size": [
+    764,
+    768
+   ],
+   "bbox": [
+    6,
+    7,
+    751,
+    753
+   ],
+   "pivot": [
+    0.5145,
+    0.9844
+   ],
+   "pivot_kind": "rest",
+   "shadow": {
+    "file": "cookie_b_shadow.png",
+    "size": [
+     191,
+     192
+    ]
+   }
+  },
+  "cookie_b_l": {
+   "file": "cookie_b_l.png",
+   "size": [
+    764,
+    768
+   ],
+   "bbox": [
+    6,
+    10,
+    319,
+    654
+   ],
+   "pivot": [
+    0.2236,
+    0.497
+   ],
+   "pivot_kind": "mass",
+   "shadow": {
+    "file": "cookie_b_l_shadow.png",
+    "size": [
+     191,
+     192
+    ]
+   }
+  },
+  "cookie_b_r": {
+   "file": "cookie_b_r.png",
+   "size": [
+    764,
+    768
+   ],
+   "bbox": [
+    228,
+    7,
+    529,
+    753
+   ],
+   "pivot": [
+    0.6449,
+    0.4852
+   ],
+   "pivot_kind": "mass",
+   "shadow": {
+    "file": "cookie_b_r_shadow.png",
+    "size": [
+     191,
+     192
+    ]
+   }
+  },
+  "cookie_c": {
+   "file": "cookie_c.png",
+   "size": [
+    784,
+    736
+   ],
+   "bbox": [
+    7,
+    6,
+    770,
+    724
+   ],
+   "pivot": [
+    0.4934,
+    0.9878
+   ],
+   "pivot_kind": "rest",
+   "shadow": {
+    "file": "cookie_c_shadow.png",
+    "size": [
+     196,
+     184
+    ]
+   }
+  },
+  "cookie_c_l": {
+   "file": "cookie_c_l.png",
+   "size": [
+    784,
+    736
+   ],
+   "bbox": [
+    7,
+    6,
+    389,
+    724
+   ],
+   "pivot": [
+    0.2718,
+    0.5006
+   ],
+   "pivot_kind": "mass",
+   "shadow": {
+    "file": "cookie_c_l_shadow.png",
+    "size": [
+     196,
+     184
+    ]
+   }
+  },
+  "cookie_c_r": {
+   "file": "cookie_c_r.png",
+   "size": [
+    784,
+    736
+   ],
+   "bbox": [
+    346,
+    6,
+    431,
+    711
+   ],
+   "pivot": [
+    0.7112,
+    0.488
+   ],
+   "pivot_kind": "mass",
+   "shadow": {
+    "file": "cookie_c_r_shadow.png",
+    "size": [
+     196,
+     184
+    ]
+   }
+  },
+  "cookie_d": {
+   "file": "cookie_d.png",
+   "size": [
+    764,
+    748
+   ],
+   "bbox": [
+    7,
+    7,
+    749,
+    733
+   ],
+   "pivot": [
+    0.4856,
+    0.9866
+   ],
+   "pivot_kind": "rest",
+   "shadow": {
+    "file": "cookie_d_shadow.png",
+    "size": [
+     191,
+     187
+    ]
+   }
+  },
+  "cookie_d_l": {
+   "file": "cookie_d_l.png",
+   "size": [
+    764,
+    748
+   ],
+   "bbox": [
+    7,
+    7,
+    469,
+    733
+   ],
+   "pivot": [
+    0.3273,
+    0.5148
+   ],
+   "pivot_kind": "mass",
+   "shadow": {
+    "file": "cookie_d_l_shadow.png",
+    "size": [
+     191,
+     187
+    ]
+   }
+  },
+  "cookie_d_r": {
+   "file": "cookie_d_r.png",
+   "size": [
+    764,
+    748
+   ],
+   "bbox": [
+    369,
+    12,
+    387,
+    678
+   ],
+   "pivot": [
+    0.7498,
+    0.4789
+   ],
+   "pivot_kind": "mass",
+   "shadow": {
+    "file": "cookie_d_r_shadow.png",
+    "size": [
+     191,
+     187
+    ]
+   }
+  },
+  "cookie_rare": {
+   "file": "cookie_rare.png",
+   "size": [
+    1000,
+    936
+   ],
+   "bbox": [
+    6,
+    7,
+    988,
+    922
+   ],
+   "pivot": [
+    0.4921,
+    0.9904
+   ],
+   "pivot_kind": "rest",
+   "shadow": {
+    "file": "cookie_rare_shadow.png",
+    "size": [
+     250,
+     234
+    ]
+   }
+  },
+  "cookie_rare_l": {
+   "file": "cookie_rare_l.png",
+   "size": [
+    1000,
+    936
+   ],
+   "bbox": [
+    7,
+    55,
+    510,
+    874
+   ],
+   "pivot": [
+    0.2444,
+    0.5424
+   ],
+   "pivot_kind": "mass",
+   "shadow": {
+    "file": "cookie_rare_l_shadow.png",
+    "size": [
+     250,
+     234
+    ]
+   }
+  },
+  "cookie_rare_r": {
+   "file": "cookie_rare_r.png",
+   "size": [
+    1000,
+    936
+   ],
+   "bbox": [
+    341,
+    7,
+    652,
+    915
+   ],
+   "pivot": [
+    0.6821,
+    0.4479
+   ],
+   "pivot_kind": "mass",
+   "shadow": {
+    "file": "cookie_rare_r_shadow.png",
+    "size": [
+     250,
+     234
+    ]
+   }
+  },
+  "crumbs": {
+   "file": "crumbs.png",
+   "size": [
+    512,
+    384
+   ],
+   "bbox": [
+    13,
+    11,
+    484,
+    329
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "pivot_kind": "cell center",
+   "shadow": {
+    "file": "crumbs_shadow.png",
+    "size": [
+     128,
+     96
+    ]
+   },
+   "grid": [
+    4,
+    3
+   ],
+   "cell": 128
+  },
+  "crumbs_ancient": {
+   "file": "crumbs_ancient.png",
+   "size": [
+    512,
+    384
+   ],
+   "bbox": [
+    13,
+    11,
+    470,
+    331
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "pivot_kind": "cell center",
+   "shadow": {
+    "file": "crumbs_ancient_shadow.png",
+    "size": [
+     128,
+     96
+    ]
+   },
+   "grid": [
+    4,
+    3
+   ],
+   "cell": 128
+  },
+  "crumbs_rare": {
+   "file": "crumbs_rare.png",
+   "size": [
+    512,
+    384
+   ],
+   "bbox": [
+    13,
+    11,
+    474,
+    331
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "pivot_kind": "cell center",
+   "shadow": {
+    "file": "crumbs_rare_shadow.png",
+    "size": [
+     128,
+     96
+    ]
+   },
+   "grid": [
+    4,
+    3
+   ],
+   "cell": 128
+  },
+  "mug": {
+   "file": "mug.png",
+   "size": [
+    560,
+    532
+   ],
+   "bbox": [
+    6,
+    6,
+    547,
+    519
+   ],
+   "pivot": [
+    0.4045,
+    0.9831
+   ],
+   "pivot_kind": "rest",
+   "shadow": {
+    "file": "mug_shadow.png",
+    "size": [
+     140,
+     133
+    ]
+   }
+  },
+  "napkin": {
+   "file": "napkin.png",
+   "size": [
+    600,
+    316
+   ],
+   "bbox": [
+    7,
+    6,
+    586,
+    303
+   ],
+   "pivot": [
+    0.5,
+    0.4984
+   ],
+   "pivot_kind": "center",
+   "shadow": {
+    "file": "napkin_shadow.png",
+    "size": [
+     150,
+     79
+    ]
+   }
+  },
+  "pen": {
+   "file": "pen.png",
+   "size": [
+    900,
+    400
+   ],
+   "bbox": [
+    7,
+    7,
+    886,
+    386
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "pivot_kind": "center",
+   "shadow": {
+    "file": "pen_shadow.png",
+    "size": [
+     225,
+     100
+    ]
+   }
+  },
+  "plate": {
+   "file": "plate.png",
+   "size": [
+    1536,
+    612
+   ],
+   "bbox": [
+    6,
+    7,
+    1523,
+    597
+   ],
+   "pivot": [
+    0.499,
+    0.5
+   ],
+   "pivot_kind": "well",
+   "shadow": {
+    "file": "plate_shadow.png",
+    "size": [
+     384,
+     153
+    ]
+   },
+   "well": {
+    "half_width": 0.348,
+    "half_height": 0.284
+   }
+  },
+  "slip_curl": {
+   "file": "slip_curl.png",
+   "size": [
+    900,
+    220
+   ],
+   "bbox": [
+    6,
+    7,
+    887,
+    206
+   ],
+   "pivot": [
+    0.4994,
+    0.5
+   ],
+   "pivot_kind": "center",
+   "shadow": {
+    "file": "slip_curl_shadow.png",
+    "size": [
+     225,
+     55
+    ]
+   }
+  },
+  "sugar": {
+   "file": "sugar.png",
+   "size": [
+    232,
+    480
+   ],
+   "bbox": [
+    7,
+    6,
+    218,
+    467
+   ],
+   "pivot": [
+    0.4978,
+    0.9812
+   ],
+   "pivot_kind": "rest",
+   "shadow": {
+    "file": "sugar_shadow.png",
+    "size": [
+     58,
+     120
+    ]
+   }
+  }
+ }
+}

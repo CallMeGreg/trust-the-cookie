@@ -1,0 +1,103 @@
+{
+  "about": "UI textures for Trust the Cookie. Nine-patch margins are in texture pixels, in the order used by Godot's StyleBoxTexture. Built by tools/art/paper_*.py.",
+  "conventions": {
+    "px_per_pt": "Texture pixels per screen point the piece was drawn for. Godot draws nine-patch margins at 1 texture pixel per canvas unit, so a canvas measured in points needs these pieces on a node scaled by 1 / px_per_pt, or Draw.nine with texel = 1 / px_per_pt.",
+    "axis_modes": "stretch works everywhere and is what Draw.nine does. Where tile or tile_fit is listed, it looks slightly better with StyleBoxTexture.",
+    "mipmaps": "OFF for every nine-patch (set in their .import files). Small slips squeeze the 416 px middle about 5 times, and with mipmaps the sides turn blurry between sharp corners. ON for stamps, wax_seal, foil_corner and the tiling maps.",
+    "light": "One lamp in the upper left. Do not flip or rotate these textures by 90 degrees or more.",
+    "data_maps": "noise_paper, noise_soft, rain_streaks and rain_drops hold data, not color: import lossless, enable repeat, and leave the source_color hint off in shaders."
+  },
+  "nine_patch": {
+    "paper_slip": {
+      "size": [512, 512], "margins": {"left": 48, "top": 48, "right": 48, "bottom": 48},
+      "horizontal": "stretch", "vertical": "stretch", "px_per_pt": 3, "min_size": [96, 96],
+      "content_inset": {"left": 12, "top": 10, "right": 12, "bottom": 12},
+      "use": "Fortune detail without rarity, curses, special orders, cookie faces"
+    },
+    "paper_slip_tan": {
+      "size": [512, 512], "margins": {"left": 48, "top": 48, "right": 48, "bottom": 48},
+      "horizontal": "stretch", "vertical": "stretch", "px_per_pt": 3, "min_size": [96, 96],
+      "band_height": 26, "content_inset": {"left": 12, "top": 34, "right": 12, "bottom": 12},
+      "use": "Common fortunes"
+    },
+    "paper_slip_burgundy": {
+      "size": [512, 512], "margins": {"left": 48, "top": 48, "right": 48, "bottom": 48},
+      "horizontal": "stretch", "vertical": "stretch", "px_per_pt": 3, "min_size": [96, 96],
+      "band_height": 26, "content_inset": {"left": 12, "top": 34, "right": 12, "bottom": 12},
+      "use": "Rare fortunes"
+    },
+    "paper_slip_gold": {
+      "size": [512, 512], "margins": {"left": 48, "top": 48, "right": 48, "bottom": 48},
+      "horizontal": "stretch", "vertical": "stretch", "px_per_pt": 3, "min_size": [96, 96],
+      "band_height": 26, "content_inset": {"left": 12, "top": 34, "right": 12, "bottom": 12},
+      "use": "Ancient fortunes"
+    },
+    "paper_shadow": {
+      "size": [256, 256], "margins": {"left": 80, "top": 80, "right": 80, "bottom": 80},
+      "expand": {"left": 36, "top": 36, "right": 36, "bottom": 36},
+      "horizontal": "stretch", "vertical": "stretch", "px_per_pt": 3, "min_size": [160, 160],
+      "suggested": {"color": "#0c0503", "opacity": 0.8, "offset": [5, 9]},
+      "use": "Behind every slip, ticket and check. The paper outline sits 36 px inside the texture, so draw it 36 texture px larger than the paper on all sides."
+    },
+    "check_paper": {
+      "size": [768, 768], "margins": {"left": 48, "top": 48, "right": 48, "bottom": 48},
+      "horizontal": "tile_fit", "vertical": "stretch", "px_per_pt": 3, "min_size": [96, 96],
+      "teeth": {"tile_period": 672, "teeth_per_period": 42, "pitch": 16, "corner_pitch": 24, "depth": 15},
+      "content_inset": {"left": 40, "top": 40, "right": 40, "bottom": 36},
+      "use": "The diner check. The middle 672 px (42 whole teeth) tile horizontally without a seam. Its teeth are narrow on purpose: a phone check stretches the middle about 1.5 times, to the 24 px pitch of the corners. The fold stays centered when stretched; tile_fit adds a second fold from 1104 px width."
+    },
+    "ticket_paper": {
+      "size": [768, 256], "margins": {"left": 48, "top": 48, "right": 48, "bottom": 48},
+      "horizontal": "stretch", "vertical": "stretch", "px_per_pt": 3, "min_size": [96, 96],
+      "notches": {"radius": 6, "corner_pitch": 24, "designed_for_height_pt": [58, 78]},
+      "content_inset": {"left": 28, "top": 10, "right": 28, "bottom": 12},
+      "use": "The lucky ticket strip. The middle notches are drawn 1.6 times too tall and become round and even when the strip is 58 to 78 pt high."
+    },
+    "wood_panel": {
+      "size": [192, 192], "margins": {"left": 24, "top": 24, "right": 24, "bottom": 24},
+      "horizontal": "stretch", "vertical": "stretch", "px_per_pt": 2, "min_size": [48, 48],
+      "content_inset": {"left": 14, "top": 12, "right": 14, "bottom": 12},
+      "use": "Grouped information on the table"
+    },
+    "wood_panel_dashed": {
+      "size": [192, 192], "margins": {"left": 24, "top": 24, "right": 24, "bottom": 24},
+      "horizontal": "tile", "vertical": "tile", "px_per_pt": 2, "min_size": [48, 48],
+      "dashes": {"period": 16},
+      "content_inset": {"left": 14, "top": 12, "right": 14, "bottom": 12},
+      "use": "Empty slots and disabled actions. Any size works; 48 + n * 16 px gives perfectly even dashes."
+    },
+    "button_burgundy": {
+      "size": [256, 128], "margins": {"left": 24, "top": 24, "right": 24, "bottom": 24},
+      "horizontal": "stretch", "vertical": "stretch", "px_per_pt": 2, "min_size": [48, 48],
+      "content_inset": {"left": 20, "top": 12, "right": 20, "bottom": 12}, "use": "The one committing action"
+    },
+    "button_burgundy_pressed": {
+      "size": [256, 128], "margins": {"left": 24, "top": 24, "right": 24, "bottom": 24},
+      "horizontal": "stretch", "vertical": "stretch", "px_per_pt": 2, "min_size": [48, 48],
+      "content_inset": {"left": 20, "top": 14, "right": 20, "bottom": 10}, "use": "Pressed; the inset moves the label down 1 pt"
+    },
+    "button_dark": {
+      "size": [256, 128], "margins": {"left": 24, "top": 24, "right": 24, "bottom": 24},
+      "horizontal": "stretch", "vertical": "stretch", "px_per_pt": 2, "min_size": [48, 48],
+      "content_inset": {"left": 20, "top": 12, "right": 20, "bottom": 12}, "use": "Secondary actions"
+    },
+    "button_dark_pressed": {
+      "size": [256, 128], "margins": {"left": 24, "top": 24, "right": 24, "bottom": 24},
+      "horizontal": "stretch", "vertical": "stretch", "px_per_pt": 2, "min_size": [48, 48],
+      "content_inset": {"left": 20, "top": 14, "right": 20, "bottom": 10}, "use": "Pressed; the inset moves the label down 1 pt"
+    }
+  },
+  "tiling": {
+    "noise_paper": {"size": [512, 512], "mode": "gray", "use": "Paper grain, mean 0.5, deviation 0.06. Overlay it, or multiply by 2 * value."},
+    "noise_soft": {"size": [256, 256], "mode": "gray", "use": "Smooth clouds, mean 0.5, nearly even distribution from 0 to 1. For fog, glints and dissolves."},
+    "rain_streaks": {"size": [512, 512], "mode": "gray", "slant": 0.067, "use": "Add or screen. The streaks fall 0.067 to the left per unit down, so a uv offset of t * (0.067, -1) * speed moves them along their own direction."},
+    "rain_drops": {"size": [512, 512], "mode": "rgb", "use": "R smooth drop height for normals, G antialiased mask, B a random value per drop to offset animation. Trails run straight up from the heavy drops."}
+  },
+  "sprites": {
+    "glow_soft": {"size": [256, 256], "pivot": [128, 128], "use": "White with alpha, fades to exactly 0 at the edge. Tint and add."},
+    "wax_seal": {"size": [256, 256], "pivot": [128, 128], "shadow": "wax_seal_shadow", "use": "Rare slips and rewards"},
+    "foil_corner": {"size": [256, 256], "pivot": [6, 6], "shadow": "foil_corner_shadow", "use": "Upper left corner of Ancient slips. The pivot is the tip of the foil's right angle; let it overhang the paper by about 3 pt."},
+    "wax_seal_shadow": {"size": [80, 80], "scale": 0.25, "pad": 32, "use": "Quarter scale, covers the sprite plus 32 px on every side: draw it 1.25 times as large as the sprite, same center, offset to the lower right."},
+    "foil_corner_shadow": {"size": [80, 80], "scale": 0.25, "pad": 32, "use": "Same rule as wax_seal_shadow"}
+  }
+}
