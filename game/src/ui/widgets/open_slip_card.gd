@@ -14,7 +14,7 @@ var _price := Pill.price(0)
 
 func _init() -> void:
 	super()
-	mouse_filter = MOUSE_FILTER_STOP
+	mouse_filter = MOUSE_FILTER_PASS
 	Juice.enable(self)
 	for c: Control in [_label, _name, _text, _price]:
 		add_child(c)
@@ -74,7 +74,13 @@ func _draw() -> void:
 	Draw.icon(self, Vector2(12 + 15, _name.position.y + 14), 30.0, Style.stamp(def.key.to_lower()), [Color("6d4a2b"), Style.BURGUNDY, Color("96650f")][def.rarity])
 
 
+var _press := Vector2.INF
+
+
+## Acts on release, so scrolling past a card never picks it up.
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not sold and fortune >= 0:
-		tapped.emit()
-		accept_event()
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_press = event.global_position
+		elif _press.distance_to(event.global_position) < 12.0 and not sold and fortune >= 0:
+			tapped.emit()

@@ -177,14 +177,16 @@ func _place() -> void:
 		put(_shadow, Rect2(r.position + Vector2(5, 7), r.size))
 	var big := slip.size.y * 0.4
 	_number.add_theme_font_size_override("font_size", roundi(minf(big * 1.02, size.x * 0.5)))
-	put(_number, Rect2(0, slip.size.y * 0.05, size.x, big))
+	put(_number, Rect2(0, slip.size.y * 0.065, size.x, big))
 	put(_tag, Rect2(0, slip.size.y * 0.47, size.x, slip.size.y * 0.18))
 	var line := _event.get_line_height()
 	var room := slip.size.y * 0.98 - slip.size.y * 0.67
 	_event.visible = room >= line * 1.2 and App.settings.values.text_size < 2
 	_event.max_lines_visible = 2 if room >= line * 1.9 else 1
 	put(_event, Rect2(5, slip.size.y * 0.67, size.x - 10, room))
-	_lucky.center_at(Vector2(size.x / 2.0, top))
+	_lucky.font_size = minf(11.5, 14.0 / App.settings.text_scale())
+	_luck.font_size = minf(13.0, 17.0 / App.settings.text_scale())
+	_lucky.center_at(Vector2(size.x / 2.0, top - 1.0))
 	_luck.center_at(Vector2(size.x / 2.0, size.y))
 
 

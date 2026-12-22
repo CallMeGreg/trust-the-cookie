@@ -65,10 +65,9 @@ class Row:
 
 	func _draw() -> void:
 		var fs := Style.px(17 if strong else 15)
-		var w := Draw.text(self, Vector2(size.x, size.y / 2.0), right, fs, Style.Face.BLACK, value_ink, HORIZONTAL_ALIGNMENT_RIGHT)
-		var left_size := fs
 		var face := Style.Face.BLACK if strong else Style.Face.SANS
-		while left_size > 9 and Draw.width(left, left_size, face) > size.x - w - 12.0:
-			left_size -= 1
-		Draw.text(self, Vector2(0, size.y / 2.0), left, left_size, face, ink, HORIZONTAL_ALIGNMENT_LEFT)
+		while fs > 9 and Draw.width(left, fs, face) + Draw.width(right, fs, Style.Face.BLACK) > size.x - 14.0:
+			fs -= 1
+		Draw.text(self, Vector2(size.x, size.y / 2.0), right, fs, Style.Face.BLACK, value_ink, HORIZONTAL_ALIGNMENT_RIGHT)
+		Draw.text(self, Vector2(0, size.y / 2.0), left, fs, face, ink, HORIZONTAL_ALIGNMENT_LEFT)
 		draw_line(Vector2(0, size.y - 0.5), Vector2(size.x, size.y - 0.5), rule, 1.0)

@@ -75,6 +75,7 @@ func build() -> void:
 			add_child(l)
 	_equation.text = "%d × %d × %d%s" % [_r.base, _r.pattern, _r.ticket, " × " + _r.final_text() if _r.has_final() else ""]
 	_total.text = Style.number(_r.luck)
+	_total.add_theme_font_size_override("font_size", mini(Style.px(52), 58))
 	for c: Control in [_equation, _total, _goal, _sum, _go]:
 		add_child(c)
 	var before := _banked_before()
@@ -140,6 +141,7 @@ static func _line_text(lines: Array, factor: int) -> String:
 func arrange(area: Rect2, wide: bool) -> void:
 	size = main.units
 	var ts := minf(App.settings.text_scale(), 1.25)
+	_head.visible = wide
 	if wide:
 		_arrange_wide(area)
 		return
@@ -150,12 +152,12 @@ func arrange(area: Rect2, wide: bool) -> void:
 	var row := 27.0 * ts
 	var panel_h := 16.0 + _lines.size() * row
 	var button := 54.0
-	var fixed := 30.0 + 74.0 + 58.0 + panel_h + 26.0 + 64.0 + 34.0 + 20.0 + button + 8.0 * 7.0
+	var fixed := 30.0 + 74.0 + 58.0 + panel_h + 26.0 + 64.0 + 15.0 + 40.0 * ts + button + 8.0 * 6.0
 	var spare := maxf(area.size.y - fixed, 90.0)
-	var hero := clampf(spare, 90.0, 210.0)
+	var hero := clampf(spare, 96.0, 210.0)
 	var y := top + 30.0
-	_place(_title, x, y + hero - 84.0, w, 50)
-	_place(_subtitle, x, y + hero - 32.0, w, 22)
+	_place(_title, x, y + hero - 88.0, w, 50)
+	_place(_subtitle, x, y + hero - 34.0, w, 24)
 	var art := clampf(hero - 84.0, 60.0, 150.0)
 	_place(_art, x, y + hero - 84.0 - art, w, art)
 	_place(_glow, x + w * 0.5 - 180.0, y + hero - 84.0 - art * 0.5 - 130.0, 360.0, 260.0)
@@ -171,11 +173,11 @@ func arrange(area: Rect2, wide: bool) -> void:
 		_place_line(i, x + 12.0, y + 8.0 + i * row, w - 24.0, row)
 	y += panel_h + 6.0
 	_place(_equation, x, y, w, 26)
-	y += 24.0
+	y += 25.0
 	_place(_total, x, y, w, 64)
 	y += 64.0 + 4.0
-	_place(_goal, x, y, w, 36)
-	_place(_sum, x, y + 38.0, w, 20)
+	_place(_goal, x, y, w, 20.0 * ts + 15.0)
+	_place(_sum, x, y + 20.0 * ts + 16.0, w, 20.0 * ts)
 	_place(_go, x, area.end.y - button, w, button)
 
 

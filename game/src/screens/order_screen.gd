@@ -29,6 +29,7 @@ func build() -> void:
 	for i in 4:
 		var c := ShopCard.new(ShopCard.Kind.ORDER)
 		c.tapped.connect(_switch.bind(i))
+		c.name_only = App.settings.values.text_size == 2
 		_cards.append(c)
 		add_child(c)
 	_grid.chosen.connect(_choose)

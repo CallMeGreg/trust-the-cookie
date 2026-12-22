@@ -97,7 +97,7 @@ func _text_width(width: float) -> float:
 
 func _place() -> void:
 	if mode == Mode.SMALL:
-		var top := size.y * 0.53
+		var top := size.y * 0.52
 		_name.position = Vector2(5, top)
 		_name.size = Vector2(size.x - 7, size.y - top - 2)
 		if fortune >= 0:
@@ -112,8 +112,8 @@ func _place() -> void:
 		right += Draw.width(Content.RARITY_NAMES[0] + "00", Style.px(12), Style.Face.BOLD) + 14.0
 	_name.position = Vector2(x, 11)
 	_name.size = Vector2(size.x - x - right, Style.px(18) * 1.3)
-	_effect.position = Vector2(x, 11 + Style.px(18) * 1.3 + 2)
-	_effect.size = Vector2(_text_width(size.x), size.y - _effect.position.y - 6)
+	var top := 11 + Style.px(18) * 1.3 + 2
+	Style.fit_paragraph(_effect, Rect2(x, top, _text_width(size.x), size.y - top - 6), 14, 9)
 
 
 func _draw() -> void:
@@ -175,7 +175,7 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 	elif event is InputEventMouseMotion and _press != Vector2.INF and draggable and fortune >= 0:
 		var shift: Vector2 = event.global_position - _press
-		if not _dragged and shift.length() > 10.0:
+		if not _dragged and absf(shift.x) > 10.0 and absf(shift.x) > absf(shift.y):
 			_dragged = true
 			z_index = 5
 			lift = 1.0

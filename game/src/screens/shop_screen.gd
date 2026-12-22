@@ -15,6 +15,8 @@ var _held: Array[CharmTile] = []
 var _orders: Array[ShopCard] = []
 var _fortunes: Array[FortuneSlip] = []
 var _ticket := TicketStrip.new()
+var _scroll := ScrollContainer.new()
+var _page := Control.new()
 var _fresh := GameButton.new("Fresh batch", GameButton.Look.DARK, " ")
 var _go := GameButton.new("", GameButton.Look.PRIMARY)
 var _coach := CoachCard.new()
@@ -34,35 +36,42 @@ func build() -> void:
 	_bar.add_pill(Pill.new("", Style.GOLD, Color("2a1409"), 16.0))
 	add_child(_bar)
 	add_child(_tomorrow)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.scroll_deadzone = 12
+	Style.dress_scroll(_scroll)
+	_page.mouse_filter = MOUSE_FILTER_PASS
+	_scroll.add_child(_page)
+	add_child(_scroll)
 	for h: Array in [["Sealed cookies", "crack, see three fortunes, keep one"], ["Charms", "one use each, carry two"], ["Special order", "one per visit"], ["Your fortunes", "drag to reorder, tap to sell"]]:
 		var head := SectionHead.new(h[0], h[1])
 		_heads.append(head)
-		add_child(head)
+		_page.add_child(head)
 	for i in 2:
 		var c := ShopCard.new(ShopCard.Kind.SEALED)
 		c.tapped.connect(_tap.bind(Item.SEALED, i))
 		_sealed.append(c)
-		add_child(c)
+		_page.add_child(c)
 	_slip.tapped.connect(_tap.bind(Item.SLIP, 0))
-	add_child(_slip)
+	_page.add_child(_slip)
 	for i in 2:
 		var c := ShopCard.new(ShopCard.Kind.CHARM)
 		c.tapped.connect(_tap.bind(Item.CHARM, i))
 		_charms.append(c)
-		add_child(c)
+		_page.add_child(c)
 	for i in 4:
 		var c := ShopCard.new(ShopCard.Kind.ORDER)
 		c.tapped.connect(_open_order.bind(i))
 		_orders.append(c)
-		add_child(c)
+		_page.add_child(c)
 	for i in 5:
-		var f := FortuneSlip.new(FortuneSlip.Mode.SMALL)
+		var f := FortuneSlip.new(FortuneSlip.Mode.LARGE if wide else FortuneSlip.Mode.SMALL)
 		f.draggable = true
 		f.tapped.connect(_tap_fortune.bind(i))
 		f.dropped.connect(_drop_fortune.bind(i))
 		_fortunes.append(f)
-		add_child(f)
-	for c: Control in [_ticket, _fresh, _go, _coach]:
+		_page.add_child(f)
+	_page.add_child(_ticket)
+	for c: Control in [_fresh, _go, _coach]:
 		add_child(c)
 	_fresh.pressed.connect(_second)
 	_go.pressed.connect(_first)
@@ -266,9 +275,7 @@ func _arrange_tall() -> void:
 	var w := area.size.x
 	var y := area.position.y
 	var gap := 8.0
-	var head := Style.px(13) * 1.5
-	var charms_on := _heads[1].visible
-	var orders_on := _heads[2].visible
+	var big: bool = App.settings.values.text_size == 2
 	put(_bar, x, y, w, 32)
 	y += 32.0 + 6.0
 	var bottom := area.end.y - 54.0
@@ -276,21 +283,44 @@ func _arrange_tall() -> void:
 	put(_go, x + w * 0.36 + 10.0, bottom, w * 0.64 - 10.0, 54)
 	bottom -= gap
 	if _coach.visible:
-		put(_coach, x, bottom - 92.0, w, 90)
-		bottom -= 98.0
-	var fixed := 56.0 + gap + head + gap + 62.0 + head + gap
+		var note := 90.0 * minf(App.settings.text_scale(), 1.35)
+		put(_coach, x, bottom - note - 2.0, w, note)
+		bottom -= note + 8.0
+	var top := 56.0 if not big else 72.0
+	put(_tomorrow, x, y, w, top)
+	y += top + gap
+	# the page starts a little outside the column so rings and shadows are not cut off
+	put(_scroll, x - 10.0, y, w + 20.0, bottom - y + 4.0)
+	var height := _lay_page(Vector2(10.0, 0.0), w, bottom - y, big)
+	_page.custom_minimum_size = Vector2(w + 20.0, height)
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if height > bottom - y + 4.0 else ScrollContainer.SCROLL_MODE_DISABLED
+	_ticket.visible = false
+
+
+## Places everything for sale; returns the height used.
+func _lay_page(at: Vector2, w: float, room: float, big: bool) -> float:
+	var x := at.x
+	var y := at.y
+	var gap := 8.0
+	var head := Style.px(13) * 1.5
+	var charms_on := _heads[1].visible
+	var orders_on := _heads[2].visible
+	var columns := 1 if big else 2
 	var sealed := 118.0
 	var charm := 74.0
 	var order := 58.0
-	var need := fixed + sealed + (head + charm + gap if charms_on else 0.0) + (head + order * 2.0 + 6.0 + gap if orders_on else 0.0)
-	var spare := bottom - y - need
-	var parts := 1.6 + (0.8 if charms_on else 0.0) + (1.2 if orders_on else 0.0)
-	var unit := clampf(spare / parts, -12.0, 34.0 if orders_on else 64.0)
-	sealed += unit * 1.6
-	charm += unit * 0.8
-	order += unit * 0.6
-	put(_tomorrow, x, y, w, 56)
-	y += 56.0 + gap
+	var fixed := head + gap + 64.0 + head + gap
+	if big:
+		sealed = 200.0
+		charm = 86.0
+		order = 82.0
+	else:
+		var need := fixed + sealed + (head + charm + gap if charms_on else 0.0) + (head + order * 2.0 + 6.0 + gap if orders_on else 0.0)
+		var parts := 1.6 + (0.8 if charms_on else 0.0) + (1.2 if orders_on else 0.0)
+		var unit := clampf((room - need) / parts, -12.0, 34.0 if orders_on else 64.0)
+		sealed += unit * 1.6
+		charm += unit * 0.8
+		order += unit * 0.6
 	put(_heads[0], x, y, w, head)
 	y += head
 	var cw := (w - gap * 2.0) * 0.235
@@ -298,24 +328,25 @@ func _arrange_tall() -> void:
 		put(_sealed[i], x + i * (cw + gap), y, cw, sealed)
 	put(_slip, x + 2.0 * (cw + gap), y, w - 2.0 * (cw + gap), sealed)
 	y += sealed + gap
+	var cell := (w - gap * (columns - 1)) / columns
 	if charms_on:
 		put(_heads[1], x, y, w, head)
 		y += head
 		for i in 2:
-			put(_charms[i], x + i * (w + gap) / 2.0, y, (w - gap) / 2.0, charm)
-		y += charm + gap
+			put(_charms[i], x + (i % columns) * (cell + gap), y + (i / columns) * (charm + 6.0), cell, charm)
+		y += (2 / columns) * (charm + 6.0) - 6.0 + gap
 	if orders_on:
 		put(_heads[2], x, y, w, head)
 		y += head
 		for i in 4:
-			put(_orders[i], x + (i % 2) * (w + gap) / 2.0, y + (i / 2) * (order + 6.0), (w - gap) / 2.0, order)
-		y += order * 2.0 + 6.0 + gap
+			put(_orders[i], x + (i % columns) * (cell + gap), y + (i / columns) * (order + 6.0), cell, order)
+		y += (4 / columns) * (order + 6.0) - 6.0 + gap
 	put(_heads[3], x, y, w, head)
 	y += head
-	var cell := (w - 6.0 * 4.0) / 5.0
+	var slot := (w - 6.0 * 4.0) / 5.0
 	for i in 5:
-		put(_fortunes[i], x + i * (cell + 6.0), y, cell, 62.0)
-	_ticket.visible = false
+		put(_fortunes[i], x + i * (slot + 6.0), y, slot, 62.0)
+	return y + 64.0
 
 
 func _arrange_wide() -> void:
@@ -328,16 +359,21 @@ func _arrange_wide() -> void:
 	y += 34.0 + 10.0
 	put(_tomorrow, x, y, w, 48)
 	y += 48.0 + gap
-	var left := w * 0.52
-	var rx := x + left + 30.0
-	var rw := w - left - 30.0
 	var bottom := area.end.y - 58.0
 	put(_fresh, x, bottom, 190, 58)
 	put(_go, x + w - 290.0, bottom, 290, 58)
-	put(_coach, x + 210.0, bottom - 14.0, w - 520.0, 74)
-	var fortunes_h := 112.0
-	var fy := bottom - 24.0 - fortunes_h
-	var room := fy - head - gap - y
+	put(_coach, x + 210.0, bottom - 18.0, w - 520.0, 78)
+	put(_scroll, x - 12.0, y, w + 24.0, bottom - 16.0 - y)
+	_page.custom_minimum_size = Vector2(w + 24.0, bottom - 16.0 - y)
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var left := w * 0.52
+	x = 12.0
+	y = 0.0
+	var rx := x + left + 30.0
+	var rw := w - left - 30.0
+	var fortunes_h := 106.0
+	var fy := _page.custom_minimum_size.y - fortunes_h - 8.0
+	var room := fy - head - gap
 	var sealed := clampf(room * 0.6 - head, 150.0, 230.0)
 	var charm := clampf(room - sealed - head * 2.0 - gap, 84.0, 120.0)
 	put(_heads[0], x, y, left, head)
@@ -358,7 +394,7 @@ func _arrange_wide() -> void:
 	put(_heads[3], x, fy - head, w, head)
 	var cell := (w - gap * 4.0) / 5.0
 	for i in 5:
-		put(_fortunes[i], x + i * (cell + gap), fy, minf(cell, 240.0), fortunes_h * 0.78)
+		put(_fortunes[i], x + i * (cell + gap), fy, cell, fortunes_h)
 
 
 func enter() -> void:
@@ -433,6 +469,9 @@ class Tomorrow:
 		draw_style_box(Style.box(Style.CURSE_PANEL if cursed else Style.PANEL, Style.CURSE_LINE if cursed else Style.HAIRLINE, 1.4 if cursed else 1.0, 10.0), Rect2(Vector2.ZERO, size))
 		var one_line := size.x > 700.0
 		var fs := Style.px(15)
+		var first := "Tomorrow Day %d  Target %s" % [day, Style.number(target)]
+		while fs > 10 and Draw.width(first, fs, Style.Face.BLACK) + 56.0 > size.x:
+			fs -= 1
 		var y := size.y / 2.0 if one_line else size.y * 0.31
 		var x := 14.0
 		x += Draw.text(self, Vector2(x, y), "Tomorrow ", fs, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_LEFT)

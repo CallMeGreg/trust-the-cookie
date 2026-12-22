@@ -8,7 +8,7 @@ var charm := -1
 var disabled := false
 var selected := false
 var _art := Style.image(null)
-var _name := Style.fitted("", 11, 8, Style.Face.BOLD, Style.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+var _name := Style.label("", 11.5, Style.Face.BOLD, Style.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _init() -> void:
@@ -34,6 +34,7 @@ func show_charm(c: int, disabled_ := false) -> void:
 	else:
 		accessibility_name = "No charm"
 	modulate = Color(0.6, 0.55, 0.55) if disabled and c >= 0 else Color.WHITE
+	_place()
 	queue_redraw()
 
 
@@ -47,6 +48,8 @@ func _place() -> void:
 	_art.size = Vector2(size.x - 10, size.y * 0.52)
 	_name.position = Vector2(3, size.y * 0.61)
 	_name.size = Vector2(size.x - 6, size.y * 0.36)
+	if charm >= 0:
+		_name.add_theme_font_size_override("font_size", Style.fit_size(_name.text, Style.Face.BOLD, _name.size, Style.px(11.5), 7, -3.0))
 
 
 func _draw() -> void:

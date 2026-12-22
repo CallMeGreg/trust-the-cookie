@@ -67,7 +67,7 @@ func arrange() -> void:
 	var x := area.position.x
 	var w := area.size.x
 	var y := area.position.y
-	var h := _check.natural_height()
+	var h := _check.fit(area.size.y - 90.0)
 	for c: Control in [_side_title, _ticket, _panel, _patterns]:
 		c.visible = wide
 	if wide:
@@ -93,7 +93,8 @@ func arrange() -> void:
 	if _coach.visible:
 		put(_coach, x, bottom - 118.0, w, 108)
 		bottom -= 118.0
-	var room := bottom - y - 32.0 - 10.0
+	var room := bottom - y - 32.0 - 14.0
+	h = _check.fit(room)
 	put(_check, x + 6.0, y + 32.0 + 6.0 + clampf((room - h) * 0.3, 0.0, 60.0), w - 12.0, h)
 	_check.offset_transform_rotation = -0.012
 

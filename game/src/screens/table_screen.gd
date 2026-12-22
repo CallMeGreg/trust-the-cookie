@@ -147,7 +147,7 @@ func _arrange_tall() -> void:
 	var y := area.position.y
 	var gap := 8.0
 	var first_day := s.lesson and s.day == 1
-	var fortunes := 0.0 if first_day else 60.0
+	var fortunes := 0.0 if first_day else 63.0
 	var heights := {"header": 30.0 * ts, "goal": 20.0 * ts + 15.0, "factors": 54.0 * ts, "fortunes": fortunes, "ticket": 58.0, "meal": 70.0,
 		"tray": 88.0, "action": 88.0 * ts}
 	var used := gap * 7.0
@@ -170,7 +170,7 @@ func _arrange_tall() -> void:
 	var cell := (w - 6.0 * 4.0) / 5.0
 	for i in 5:
 		_fortunes[i].visible = not first_day
-		put(_fortunes[i], x + i * (cell + 6.0), y, cell, 60.0)
+		put(_fortunes[i], x + i * (cell + 6.0), y, cell, 63.0)
 	y += fortunes + (gap if fortunes > 0.0 else 0.0)
 	put(_ticket, x, y, w, heights.ticket)
 	y += heights.ticket + gap
@@ -284,7 +284,7 @@ func _place_action(r: Rect2) -> void:
 	var hint_h := r.size.y - button_h - 4.0
 	if _buttons_shown():
 		put(_whisper, r.position.x + 6.0, r.position.y, r.size.x - 12.0, hint_h)
-		var split := 0.66 if _other.visible else 1.0
+		var split := 0.66 if _crack.visible and _other.visible else (1.0 if _crack.visible else 0.0)
 		put(_crack, r.position.x, r.end.y - button_h, r.size.x * split - (6.0 if split < 1.0 else 0.0), button_h)
 		put(_other, r.position.x + r.size.x * split, r.end.y - button_h, r.size.x * (1.0 - split), button_h)
 	else:
@@ -431,7 +431,8 @@ func _refresh_words(shown: ScoreResult) -> void:
 		if picked >= 0:
 			_crack.set_text_pair("Box %d" % Cookie.num(_aimed()), "leave the rest")
 		_other.set_text_pair("Leave them" if _left_on_plate() > 1 else "Leave it")
-		_whisper.say("Box one for later. It waits there until you crack it or swap it.")
+		_other.highlight(false)
+		_whisper.say("Box one for later, or leave them all." if _left_on_plate() > 1 else "Box it for later, or leave it.")
 	elif picked >= 0:
 		var n := Cookie.num(_aimed())
 		var then := ""

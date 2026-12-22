@@ -2,7 +2,11 @@ class_name Rich
 extends RichTextLabel
 ## Short running text with bold figures: "6 of the 21 cookies left would. A fresh plate clears [b]66%[/b] of the time."
 
+var _largest := 14.0
+
+
 func _init(size_ := 14.0, color := Style.CREAM, align := HORIZONTAL_ALIGNMENT_LEFT, middle := true) -> void:
+	_largest = size_
 	bbcode_enabled = true
 	fit_content = false
 	scroll_active = false
@@ -22,6 +26,25 @@ func say(text_: String) -> void:
 	if text != text_:
 		text = text_
 		accessibility_name = get_parsed_text()
+		_fit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_fit()
+
+
+## Shrinks the text until it fits; never clips a sentence.
+func _fit() -> void:
+	if size.y < 8.0 or text == "":
+		return
+	var plain := get_parsed_text()
+	var f := Style.font(Style.Face.BOLD)  # a little wider than the real mix, so this errs on the safe side
+	var s := Style.px(_largest)
+	while s > 10 and f.get_multiline_string_size(plain, HORIZONTAL_ALIGNMENT_LEFT, size.x, s).y > size.y + 2.0:
+		s -= 1
+	for key: String in ["normal_font_size", "bold_font_size", "italics_font_size"]:
+		add_theme_font_size_override(key, s)
 
 
 static func gold(value: Variant) -> String:

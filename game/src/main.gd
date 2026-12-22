@@ -69,6 +69,7 @@ func _relayout() -> void:
 	var px := Vector2((view as Window).size) if view is Window else Vector2((view as SubViewport).size)
 	if px.x < 1.0 or px.y < 1.0:
 		return
+	var turned := screen != null and wide != (px.x / px.y >= 1.08)
 	wide = px.x / px.y >= 1.08
 	var base := LANDSCAPE if wide else PORTRAIT
 	var zoom := minf(px.x / base.x, px.y / base.y)
@@ -93,6 +94,10 @@ func _relayout() -> void:
 		layer.size = units
 	_curtain_material.set_shader_parameter("aspect", units / minf(units.x, units.y))
 	backdrop.arrange(units, wide)
+	if turned:
+		close_sheet(true)
+		_rebuild.call_deferred()  # the other orientation is another design, not a stretched one
+		return
 	if screen:
 		_fit(screen)
 	if sheet:

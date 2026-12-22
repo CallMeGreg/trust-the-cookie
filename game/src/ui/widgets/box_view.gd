@@ -17,7 +17,7 @@ var _glow := Style.image(Style.texture("ui/glow_soft.png"), Color(Style.GOLD, 0.
 var _slip := Paper.new()
 var _figure := Control.new()
 var _luck := Pill.new("", Color("1b0b07"), Style.GOLD_LIGHT, 12.0)
-var _caption := Style.label("To-Go Box", 11, Style.Face.BOLD, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
+var _caption := Style.fitted("To-Go Box", 11, 8, Style.Face.BOLD, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 var _tag_lit := true
 
 
@@ -114,7 +114,8 @@ func _place() -> void:
 	var slip := Vector2(w * 0.66, maxf(h * 0.32, 22.0))
 	CookieCard.put(_slip, Rect2(Vector2(size.x / 2.0 - slip.x / 2.0, r.position.y + h * 0.54), slip))
 	_figure.size = slip
-	_luck.center_at(Vector2(size.x / 2.0, r.position.y + h * 0.95))
+	_luck.font_size = minf(12.0, 15.0 / App.settings.text_scale())
+	_luck.center_at(Vector2(size.x / 2.0, r.position.y + h * 0.97))
 	CookieCard.put(_caption, Rect2(0, size.y - cap, size.x, cap))
 	_caption.visible = not _luck.visible
 

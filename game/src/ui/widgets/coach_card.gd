@@ -40,8 +40,7 @@ func _place() -> void:
 	_title.size = Vector2(size.x - 28, line)
 	_step.position = _title.position
 	_step.size = _title.size
-	_text.position = Vector2(14, 11 + line)
-	_text.size = Vector2(size.x - 28, maxf(size.y - line - 15, 0))
+	Style.fit_paragraph(_text, Rect2(14, 11 + line, size.x - 28, maxf(size.y - line - 18, 0)), 14.5, 10, 1.0)
 	queue_redraw()
 
 

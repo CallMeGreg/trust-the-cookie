@@ -3,7 +3,7 @@ extends Screen
 
 var _bell := Style.image(Style.texture("sprites/bell.png"))
 var _bell_shadow := Style.image(Style.texture("sprites/bell_shadow.png"), Color(0, 0, 0, 0.6))
-var _title := Style.label("On the house", 34, Style.Face.SERIF_BOLD, Style.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+var _title := Style.fitted("On the house", 34, 24, Style.Face.SERIF_BOLD, Style.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 var _text := Style.paragraph("", 16, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 var _goal := GoalBar.new()
 var _rows: Array[FactorSheet.Row] = []

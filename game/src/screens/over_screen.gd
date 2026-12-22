@@ -4,7 +4,7 @@ extends Screen
 var s: RunState
 var _art := Style.image(Style.texture("sprites/broken_cookie.png"))
 var _shadow := Style.image(Style.texture("sprites/broken_cookie_shadow.png"), Color(0, 0, 0, 0.6))
-var _title := Style.label("", 32, Style.Face.SERIF_BOLD, Style.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+var _title := Style.fitted("", 32, 20, Style.Face.SERIF_BOLD, Style.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 var _goal := GoalBar.new()
 var _head := Style.label("What happened", 13, Style.Face.BOLD, Style.CREAM_SOFT)
 var _rows: Array[FactorSheet.Row] = []
@@ -69,7 +69,7 @@ func _same_seed() -> void:
 func arrange() -> void:
 	var w := minf(area.size.x, 620.0 if wide else 460.0)
 	var x := area.position.x + (area.size.x - w) / 2.0
-	var row := 32.0
+	var row := 32.0 * minf(App.settings.text_scale(), 1.12)
 	var fixed := 46.0 + 44.0 + 26.0 + _rows.size() * row + 12.0 + 62.0 + 12.0 + 36.0 + 8.0 + 54.0 + 48.0
 	var art := clampf(area.size.y - fixed - 30.0, 70.0, 210.0)
 	var y := area.position.y + maxf((area.size.y - fixed - art) / 2.0, 0.0)

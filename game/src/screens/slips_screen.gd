@@ -6,7 +6,7 @@ var s: RunState
 var _bar := TopBar.new("", false)
 var _cookie: BigCookie
 var _hint := Style.label("Hold to crack, or drag across it", 16, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
-var _title := Style.label("Keep one", 28, Style.Face.SERIF_BOLD)
+var _title := Style.fitted("Keep one", 28, 20, Style.Face.SERIF_BOLD)
 var _slips: Array[FortuneSlip] = []
 var _owned: Array[FortuneSlip] = []
 var _leave := GameButton.new("Leave all three", GameButton.Look.DARK)
