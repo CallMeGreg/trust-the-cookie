@@ -21,7 +21,11 @@ var values := {
 }
 
 
+var _persist := true
+
+
 func _init(load_file := true) -> void:
+	_persist = load_file
 	if not load_file:
 		return
 	values.reduce_motion = DisplayServer.accessibility_should_reduce_animation() == 1
@@ -40,7 +44,8 @@ func set_value(key: String, value: Variant) -> void:
 	if values[key] == value:
 		return
 	values[key] = value
-	SaveService.write(PATH, values)
+	if _persist:
+		SaveService.write(PATH, values)
 	changed.emit(key)
 
 
