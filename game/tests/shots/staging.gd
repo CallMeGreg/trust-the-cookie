@@ -4,7 +4,7 @@ class_name Staging
 const ALL: PackedStringArray = ["title", "title_new", "ticket", "first_fortune", "dawn", "dawn_curse", "dawn_fog", "dawn_storm", "dawn_clear",
 	"first_plate", "two_futures", "table", "table_pick", "table_boxing", "table_last", "charm", "charm_pick", "bag", "patterns", "fortune", "factor",
 	"scored", "lucky_break", "check", "check_first", "house", "shop", "shop_first", "shop_pick", "slips_sealed", "slips", "order", "order_sub",
-	"replace", "over", "won", "journal", "journal_numbers", "journal_slips", "settings", "pause", "seats", "credits"]
+	"replace", "over", "won", "journal", "journal_numbers", "journal_slips", "settings", "rules", "pause", "seats", "credits"]
 
 const W := 0
 const S := 1
@@ -168,7 +168,7 @@ static func stage(scene: String, main: Main) -> void:
 					run.crack(run.s.plate.find_custom(func(x: int) -> bool: return Cookie.num(x) == number))
 			use(run)
 			main._swap("table", false)
-		"table", "table_pick", "bag", "patterns", "fortune", "factor", "pause", "charm", "charm_pick":
+		"table", "table_pick", "bag", "patterns", "fortune", "factor", "rules", "pause", "charm", "charm_pick":
 			use(hero())
 			main._swap("table", false)
 			match scene:
@@ -178,6 +178,7 @@ static func stage(scene: String, main: Main) -> void:
 				"fortune": main.open_sheet(FortuneSheet.new(F.R01, 3))
 				"factor": main.open_sheet(FactorSheet.new(2))
 				"pause": main.open_sheet(PauseSheet.new())
+				"rules": main.open_sheet(RulesSheet.new())
 				"charm": main.screen._use_charm(0)
 				"charm_pick":
 					main.screen._use_charm(1)

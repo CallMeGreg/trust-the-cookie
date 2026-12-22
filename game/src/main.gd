@@ -7,6 +7,7 @@ const LANDSCAPE := Vector2(1180, 740)
 const MARGIN := 16.0
 const MAX_COLUMN := 440.0
 const MAX_WIDE := 1460.0
+const SLEEP_AFTER := 150.0  # seconds without a touch before the device may turn its screen off
 
 const SCREENS := {
 	"title": "res://src/screens/title_screen.gd",
@@ -31,6 +32,7 @@ var units := PORTRAIT
 var area := Rect2()
 var safe_px := Rect2()  # screenshots set this to imitate a phone
 var backdrop: Backdrop
+var dressing := Dressing.new()
 var screen: Screen
 var screen_name := ""
 var sheet: Sheet
@@ -39,6 +41,8 @@ var _sheets := Control.new()
 var _curtain := ColorRect.new()
 var _curtain_material := ShaderMaterial.new()
 var _moving := false
+var _untouched := 0.0
+var _pushed := {}  # stick axis -> direction held
 
 
 func _ready() -> void:
@@ -51,7 +55,7 @@ func _ready() -> void:
 	_curtain.visible = false
 	for layer: Control in [_holder, _sheets]:
 		layer.mouse_filter = MOUSE_FILTER_IGNORE
-	for layer: Control in [backdrop, _holder, _sheets, _curtain]:
+	for layer: Control in [backdrop, dressing, _holder, _sheets, _curtain]:
 		add_child(layer)
 	get_viewport().size_changed.connect(_relayout)
 	App.settings.changed.connect(_on_setting)
@@ -59,7 +63,8 @@ func _ready() -> void:
 	_relayout()
 	if not App.persist:
 		return  # a screenshot script drives from here
-	show_screen("title")
+	var finished := App.run != null and not App.has_run()
+	show_screen(route() if finished else "title")  # a win or loss that was never looked at comes first
 
 
 # --- Layout -----------------------------------------------------------------------------------------------------------
@@ -120,6 +125,7 @@ func _fit(s: Screen) -> void:
 	s.position = Vector2.ZERO
 	s.size = units
 	s.arrange()
+	dressing.dress(screen_name, units, wide, area.size.y)
 
 
 func _on_setting(key: String) -> void:
@@ -221,22 +227,75 @@ func close_sheet(at_once := false) -> void:
 
 # --- Input ------------------------------------------------------------------------------------------------------------
 
+func _process(delta: float) -> void:
+	if _untouched < SLEEP_AFTER:
+		_untouched += delta
+		if _untouched >= SLEEP_AFTER:
+			DisplayServer.screen_set_keep_on(false)
+
+
+func _input(event: InputEvent) -> void:
+	if event.is_pressed():
+		if _untouched >= SLEEP_AFTER:
+			DisplayServer.screen_set_keep_on(true)
+		_untouched = 0.0
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_go_back()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventJoypadMotion:
+		_stick(event)
+		return
 	if not event.is_pressed() or event.is_echo() or _moving:
 		return
 	if event.is_action("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_go_back()
+	elif _wants_focus(event):
+		var target := Pad.first(sheet if sheet else screen)
+		if target:
+			target.grab_focus()
+			get_viewport().set_input_as_handled()
 	elif sheet:
 		if sheet.key(event):
 			get_viewport().set_input_as_handled()
 	elif screen and screen.key(event):
 		get_viewport().set_input_as_handled()
+
+
+## Turns a push of the left stick into one press of the direction pad.
+func _stick(event: InputEventJoypadMotion) -> void:
+	if event.axis != JOY_AXIS_LEFT_X and event.axis != JOY_AXIS_LEFT_Y:
+		return
+	var held: int = _pushed.get(event.axis, 0)
+	var push := held
+	if absf(event.axis_value) < 0.35:
+		push = 0
+	elif absf(event.axis_value) > 0.6:
+		push = 1 if event.axis_value > 0.0 else -1
+	if push == held:
+		return
+	_pushed[event.axis] = push
+	if push == 0 or get_viewport().gui_get_focus_owner() != null:
+		return  # focused controls already follow the stick
+	var press := InputEventJoypadButton.new()
+	press.pressed = true
+	if event.axis == JOY_AXIS_LEFT_X:
+		press.button_index = JOY_BUTTON_DPAD_RIGHT if push > 0 else JOY_BUTTON_DPAD_LEFT
+	else:
+		press.button_index = JOY_BUTTON_DPAD_DOWN if push > 0 else JOY_BUTTON_DPAD_UP
+	_unhandled_input(press)
+
+
+## A direction key or stick with nothing focused starts navigation. The table keeps its own controls.
+func _wants_focus(event: InputEvent) -> bool:
+	if get_viewport().gui_get_focus_owner() != null or (screen_name == "table" and sheet == null):
+		return false
+	return ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next"].any(func(a: String) -> bool: return event.is_action(a))
 
 
 func _go_back() -> void:

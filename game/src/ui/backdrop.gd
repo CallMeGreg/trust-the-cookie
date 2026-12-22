@@ -25,6 +25,7 @@ func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_material.shader = load("res://shaders/table.gdshader")
 	_material.set_shader_parameter("streaks", Style.texture("ui/rain_streaks.png"))
+	_material.set_shader_parameter("dip", 0.0)  # a tween needs a value to start from
 	_table.material = _material
 	_table.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_table.stretch_mode = TextureRect.STRETCH_SCALE

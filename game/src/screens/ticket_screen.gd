@@ -130,6 +130,7 @@ class TicketCard:
 		super()
 		mouse_filter = MOUSE_FILTER_STOP
 		Juice.enable(self)
+		Pad.accept(self, func() -> void: tapped.emit())
 
 	func show_ticket(def: Content.ShapeDef, numbers_: Array, chosen_: bool) -> void:
 		shape = def

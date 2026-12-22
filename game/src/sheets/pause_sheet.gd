@@ -14,6 +14,7 @@ func build() -> void:
 		kind = Kind.DIALOG
 	_add("Resume", GameButton.Look.PRIMARY, func() -> void: main.close_sheet())
 	_add("Pattern card", GameButton.Look.DARK, func() -> void: main.open_sheet(PatternSheet.new()))
+	_add("House rules", GameButton.Look.DARK, func() -> void: main.open_sheet(RulesSheet.new()))
 	_add("Settings", GameButton.Look.DARK, func() -> void:
 		main.close_sheet(true)
 		main.show_screen("settings"))

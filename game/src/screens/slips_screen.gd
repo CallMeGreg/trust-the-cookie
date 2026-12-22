@@ -63,8 +63,10 @@ func _refresh() -> void:
 
 
 func _reveal() -> void:
+	var was := _cookie.get_global_rect()
 	_show_slips(true)
 	arrange()
+	Juice.fly_from(_cookie, was, 0.34)
 	Sfx.play_any("slip_slide", 3)
 	for i in _slips.size():
 		Juice.fly_from(_slips[i], Rect2(_cookie.global_position + _cookie.size * Vector2(0.35, 0.25), Vector2(_cookie.size.x * 0.3, 20)), 0.4, i * 0.08, 30.0)

@@ -20,6 +20,9 @@ func _init() -> void:
 		add_child(c)
 	_text.add_theme_constant_override("line_spacing", -1)
 	resized.connect(_place)
+	Pad.accept(self, func() -> void:
+		if not sold and fortune >= 0:
+			tapped.emit())
 
 
 func show_slip(f: int, price: int, sold_: bool, affordable: bool) -> void:

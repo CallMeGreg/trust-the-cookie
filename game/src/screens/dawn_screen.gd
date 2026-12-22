@@ -77,7 +77,7 @@ func arrange() -> void:
 		put(_bar, x, y, w, 32)
 		y += 32.0 + 8.0
 		var block := 24.0 + 80.0 + 60.0 + gap * 3.0 + (_curse.natural_height(w) + gap if _curse else 0.0) + 34.0 + 54.0 + gap * 2.0
-		var art_h := clampf(area.end.y - y - block, 150.0, w * 0.86)
+		var art_h := clampf(area.end.y - y - block, 150.0, w * 1.06)
 		put(_art, x, y, w, art_h)
 		put(_frame, x, y, w, art_h)
 		y += art_h + gap

@@ -642,6 +642,8 @@ func _on_drop(at: Vector2, plate_index: int, slot: int) -> void:
 
 
 func _crack_cookie(slot: int) -> void:
+	if s.phase != RunState.Phase.TABLE or run.option(slot) == Cookie.NONE:
+		return
 	if App.playtest:
 		App.playtest.crack(run, slot)
 	var cookie := run.option(slot)
@@ -694,6 +696,7 @@ func _keep(slot: int) -> void:
 	run.keep(slot)
 	Haptics.tap(Haptics.Tap.SOFT)
 	Sfx.play("box_drop")
+	Sfx.play("box_close", -5.0, 1.0, 0.16)
 	card.visible = false
 	_box.show_cookie(cookie, run.env().is_hit(cookie), _tag_lit(cookie), true)
 	_box.invite(false)
@@ -709,6 +712,7 @@ func _swap(slot: int) -> void:
 	picked = -1
 	Haptics.tap(Haptics.Tap.SOFT)
 	Sfx.play("box_drop")
+	Sfx.play("box_close", -5.0, 1.0, 0.16)
 	var env := run.env()
 	_box.show_cookie(s.box, env.is_hit(s.box), _tag_lit(s.box), true)
 	var card := _plate().cards[slot]
@@ -764,6 +768,8 @@ func _next_plate(direction: float, delay: float) -> void:
 	var leave := Juice.tween(old)
 	leave.tween_interval(maxf(delay, 0.001))
 	leave.tween_callback(func() -> void:
+		if direction < 0.0:
+			Sfx.play("plate_out", -7.0)
 		old.slide_out(direction).finished.connect(func() -> void:
 			if old != _plate():
 				old.visible = false))
@@ -930,7 +936,7 @@ func key(event: InputEvent) -> bool:
 			return true
 		return false
 	if mode == Mode.CHARM:
-		return false
+		return _charm_panel.key(event)
 	if event is InputEventKey:
 		match event.keycode:
 			KEY_1, KEY_2, KEY_3, KEY_KP_1, KEY_KP_2, KEY_KP_3:
@@ -957,6 +963,11 @@ func key(event: InputEvent) -> bool:
 			KEY_P:
 				main.open_sheet(PatternSheet.new())
 				return true
+			KEY_Q, KEY_W:
+				var held := 0 if event.keycode == KEY_Q else 1
+				if held < s.charms.size() and Lesson.charms_open(s):
+					_use_charm(held)
+				return true
 			KEY_LEFT, KEY_RIGHT:
 				_step(-1 if event.keycode == KEY_LEFT else 1)
 				return true
@@ -971,6 +982,10 @@ func key(event: InputEvent) -> bool:
 					_commit()
 			JOY_BUTTON_X: _second_action()
 			JOY_BUTTON_Y: _send_back()
+			JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN:
+				var held := 0 if event.button_index == JOY_BUTTON_DPAD_UP else 1
+				if held < s.charms.size() and Lesson.charms_open(s):
+					_use_charm(held)
 			JOY_BUTTON_BACK: main.open_sheet(BagSheet.new())
 			JOY_BUTTON_START: main.open_sheet(PauseSheet.new())
 			_: return false

@@ -1,7 +1,7 @@
 class_name Draw
 ## Small drawing helpers for widgets that paint themselves.
 
-static var CAP := {Style.Face.SERIF: 0.335, Style.Face.SERIF_BOLD: 0.335, Style.Face.ITALIC: 0.335, Style.Face.HAND: 0.3}
+static var CAP := {Style.Face.SERIF: 0.335, Style.Face.SERIF_BOLD: 0.335, Style.Face.ITALIC: 0.335, Style.Face.HAND: 0.35}
 
 
 ## Draws one line of text; `at.y` is the middle of the capitals. Returns the width.

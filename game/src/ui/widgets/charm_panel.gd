@@ -69,6 +69,34 @@ func aim(target: int) -> void:
 	_place()
 
 
+## 1 to 4 or left/right aim, up/down change the value, accept confirms.
+func key(event: InputEvent) -> bool:
+	if event.is_action("ui_accept") or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A):
+		if not _use.disabled:
+			_confirm()
+		elif slot < 0 and _def.targets_cookie:
+			aim(run.options()[0])
+		return true
+	if not _def.targets_cookie:
+		return false
+	if event is InputEventKey and event.keycode >= KEY_1 and event.keycode <= KEY_4:
+		if run.option(event.keycode - KEY_1) != Cookie.NONE:
+			aim(event.keycode - KEY_1)
+		return true
+	for step: Array in [["ui_left", -1], ["ui_right", 1]]:
+		if event.is_action(step[0]):
+			var order := run.options()
+			aim(order[posmod(order.find(slot) + step[1], order.size())])
+			return true
+	for step: Array in [["ui_up", -1], ["ui_down", 1]]:
+		if event.is_action(step[0]) and not _choices.is_empty():
+			var at := _choices.find_custom(func(b: GameButton) -> bool: return b.get_meta("value") == value)
+			value = _choices[posmod(at + step[1], _choices.size())].get_meta("value")
+			_refresh()
+			return true
+	return false
+
+
 func _add_choice(text: String, v: int, sub := "", icon := "") -> void:
 	var b := GameButton.new(text, GameButton.Look.DARK, sub, icon)
 	if icon != "":

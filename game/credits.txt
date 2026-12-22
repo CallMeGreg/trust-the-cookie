@@ -3,4 +3,5 @@ A number-building roguelike
 
 A game by Greg Mohler
 
-Type: Source Serif 4 (Adobe) and Lato (Łukasz Dziedzic), under the SIL Open Font License.
+Type
+Source Serif 4 by Adobe, Lato by Łukasz Dziedzic and Mynerve by Carolina Short, all under the SIL Open Font License.

@@ -17,6 +17,7 @@ var _right := Style.image(null)
 var _glow := Style.image(Style.texture("ui/glow_soft.png"), Color(1.0, 0.8, 0.4, 0.0))
 var _slip := Style.image(Style.texture("sprites/slip_curl.png"))
 var _crumbs := Crumbs.new()
+var _embers := Embers.new()
 var _strain := 0.0
 var _held := false
 var _open := 0.0
@@ -34,7 +35,7 @@ func _init(rarity_: int) -> void:
 	_left.texture = Style.texture("sprites/%s_l.png" % look)
 	_right.texture = Style.texture("sprites/%s_r.png" % look)
 	_crumbs.atlas = CRUMBS[rarity]
-	for c: Control in [_glow, _shadow, _slip, _whole, _left, _right, _crumbs]:
+	for c: Control in [_glow, _shadow, _embers, _slip, _whole, _left, _right, _crumbs]:
 		add_child(c)
 	for c: Control in [_whole, _left, _right, _slip]:
 		Juice.enable(c)
@@ -61,6 +62,7 @@ func _place() -> void:
 	_slip.size = Vector2(w * 0.88, w * 0.88 * 0.26)
 	_slip.position = r.get_center() - _slip.size / 2.0
 	_crumbs.size = size
+	_embers.size = size
 	if is_broken:
 		_pose(_open)
 
@@ -136,6 +138,7 @@ func snap() -> void:
 	_left.visible = true
 	_right.visible = true
 	_crumbs.burst(size / 2.0, 16, 1.7, size.y * 0.42)
+	_embers.burn(size / 2.0, [10, 22, 44][rarity], Vector2(size.x * 0.7, size.y * 0.6))
 	var t := Juice.tween(self).set_parallel()
 	t.tween_property(_glow, "modulate:a", 0.9, 0.18)
 	t.tween_property(_slip, "modulate:a", 1.0, 0.12)

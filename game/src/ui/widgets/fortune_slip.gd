@@ -42,6 +42,9 @@ func _init(mode_ := Mode.SMALL) -> void:
 	add_child(_name)
 	add_child(_effect)
 	resized.connect(_place)
+	Pad.accept(self, func() -> void:
+		if fortune >= 0:
+			tapped.emit())
 
 
 func show_fortune(f: int) -> void:

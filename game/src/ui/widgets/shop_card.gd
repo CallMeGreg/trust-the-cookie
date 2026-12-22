@@ -30,6 +30,9 @@ func _init(kind_: Kind) -> void:
 	_text.add_theme_constant_override("line_spacing", -1)
 	_text.visible = kind != Kind.SEALED
 	resized.connect(_place)
+	Pad.accept(self, func() -> void:
+		if not sold:
+			tapped.emit())
 
 
 func show_item(id_: int, price_: int, sold_: bool, affordable_: bool, blocked := "") -> void:

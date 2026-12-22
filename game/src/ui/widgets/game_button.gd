@@ -3,9 +3,9 @@ extends Button
 
 enum Look { PRIMARY, DARK, GHOST }
 
-var title := Label.new()
-var sub := Label.new()
-var glyph := TextureRect.new()
+var title: Label
+var sub: Label
+var glyph: TextureRect
 var _look: Look
 
 
@@ -84,13 +84,14 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAW:
 		title.modulate.a = 0.42 if disabled else 1.0
 		sub.modulate.a = title.modulate.a
-		glyph.modulate.a = title.modulate.a
+		if glyph:
+			glyph.modulate.a = title.modulate.a
 
 
 func _place() -> void:
 	var has_sub := sub.text != ""
 	var left := 10.0
-	if glyph.texture:
+	if glyph:
 		glyph.size = Vector2.ONE * minf(24.0, size.y * 0.42)
 		if size.y < 60.0:
 			var w := Draw.width(title.text, Style.px(16), Style.Face.BOLD) + glyph.size.x + 8.0

@@ -2,6 +2,7 @@ class_name Rich
 extends RichTextLabel
 ## Short running text with bold figures: "6 of the 21 cookies left would. A fresh plate clears [b]66%[/b] of the time."
 
+var shrink := true  # off for text that sets its own height
 var _largest := 14.0
 
 
@@ -36,7 +37,7 @@ func _notification(what: int) -> void:
 
 ## Shrinks the text until it fits; never clips a sentence.
 func _fit() -> void:
-	if size.y < 8.0 or text == "":
+	if not shrink or size.y < 8.0 or text == "":
 		return
 	var plain := get_parsed_text()
 	var f := Style.font(Style.Face.BOLD)  # a little wider than the real mix, so this errs on the safe side

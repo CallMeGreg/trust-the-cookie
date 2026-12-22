@@ -17,6 +17,12 @@ var _hover := 0
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
 	mouse_exited.connect(func() -> void: _hover = 0; queue_redraw())
+	focus_mode = FOCUS_ALL
+	focus_entered.connect(func() -> void:
+		if _hover == 0 and has_focus(true):
+			_hover = 15
+		queue_redraw())
+	focus_exited.connect(queue_redraw)
 
 
 static func natural_height(width: float) -> float:
@@ -64,6 +70,8 @@ func _draw() -> void:
 		if show_counts and counts.has(n):
 			Draw.text(self, r.end - Vector2(6, r.size.y * 0.2), str(counts[n]), maxi(roundi(r.size.y * 0.24), 9), Style.Face.BOLD,
 					Color(ink, 0.85 if live else 0.5), HORIZONTAL_ALIGNMENT_RIGHT)
+		if n == _hover and has_focus(true):
+			draw_style_box(GameButton.focus_ring(), r)
 		if struck.has(n):
 			draw_line(r.position + r.size * 0.2, r.end - r.size * 0.2, Style.GOLD_LIGHT, 2.4, true)
 
@@ -75,7 +83,28 @@ func _at(p: Vector2) -> int:
 	return 0
 
 
+## Arrow keys walk the grid; past its edge, focus moves on as usual.
+func _walk(event: InputEvent) -> bool:
+	for step: Array in [["ui_left", -1, 0], ["ui_right", 1, 0], ["ui_up", 0, -1], ["ui_down", 0, 1]]:
+		if event.is_action_pressed(step[0], true):
+			var x := (_hover - 1) % 6 + int(step[1])
+			var y := (_hover - 1) / 6 + int(step[2])
+			if _hover > 0 and x >= 0 and x < 6 and y >= 0 and y < 6:
+				_hover = y * 6 + x + 1
+				queue_redraw()
+				return true
+	return false
+
+
 func _gui_input(event: InputEvent) -> void:
+	if _walk(event):
+		accept_event()
+		return
+	if event.is_action_pressed("ui_accept") and _hover > 0 and _can(_hover):
+		accept_event()
+		Sfx.play("tap")
+		chosen.emit(_hover)
+		return
 	if event is InputEventMouseMotion:
 		var n := _at(event.position)
 		if n != _hover:

@@ -50,15 +50,15 @@ func _make_art() -> void:
 	if wide:
 		_art = SceneArt.new("title_landscape.jpg")
 		_art.focus = Vector2(0.6, 0.5)
-		_art.rainy_window(SceneArt._box("title_landscape", "window", Vector4(0.74, 0.0, 0.26, 0.42)))
-		_art.glow_at(SceneArt._box("title_landscape", "slip", Vector4(0.6, 0.55, 0.1, 0.12)), 0.2)
-		_art.fade(0.8, 0.0, 0.0)
+		_art.rainy_window(Vector4(0.72, 0.0, 0.28, 0.3))
+		_art.glow_at(Vector4(0.655, 0.565, 0.11, 0.15), 0.22)
+		_art.fade(0.25, 0.0, 0.0)
 	else:
 		_art = SceneArt.new("title_portrait.jpg")
 		_art.focus = Vector2(0.5, 0.52)
-		_art.rainy_window(SceneArt._box("title_portrait", "window", Vector4(0.64, 0.2, 0.36, 0.24)))
-		_art.glow_at(SceneArt._box("title_portrait", "slip", Vector4(0.42, 0.6, 0.18, 0.1)), 0.2)
-		_art.fade(0.0, 0.5, 1.0)
+		_art.rainy_window(Vector4(0.67, 0.25, 0.33, 0.185))
+		_art.glow_at(Vector4(0.44, 0.56, 0.19, 0.08), 0.22)
+		_art.fade(0.0, 0.35, 0.6)
 	add_child(_art)
 	move_child(_art, 0)
 

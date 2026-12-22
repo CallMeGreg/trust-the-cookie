@@ -11,11 +11,11 @@ var main: Main
 var run: RunController
 var _r: ScoreResult
 var _head: Label
-var _fast := GameButton.new("fast", GameButton.Look.DARK)
 var _title := Style.label("", 34, Style.Face.SERIF_BOLD, Style.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 var _subtitle := Style.label("", 15, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 var _art: BrokenCookie
 var _glow := Style.image(Style.texture("ui/glow_soft.png"), Color(1.0, 0.78, 0.36, 0.0))
+var _embers := Embers.new()
 var _slips: Array[MealSlip] = []
 var _ticket := TicketStrip.new()
 var _panel := Style.table_panel()
@@ -60,7 +60,7 @@ func build() -> void:
 	if _art == null:
 		_art = BrokenCookie.new()
 		_art.visible = false
-	for c: Control in [_glow, _art, _head, _title, _subtitle, _panel, _ticket]:
+	for c: Control in [_glow, _embers, _art, _head, _title, _subtitle, _panel, _ticket]:
 		add_child(c)
 	for m in _slips:
 		add_child(m)
@@ -142,6 +142,7 @@ func arrange(area: Rect2, wide: bool) -> void:
 	size = main.units
 	var ts := minf(App.settings.text_scale(), 1.25)
 	_head.visible = wide
+	_embers.size = size
 	if wide:
 		_arrange_wide(area)
 		return
@@ -310,6 +311,7 @@ func _lucky_break() -> void:
 	Haptics.swell(1.2)
 	_art.modulate.a = 0.0
 	Juice.arrive(_art, Vector2(0, 26), 0.05, 0.6)
+	_embers.burn(_art.position + _art.size * Vector2(0.5, 0.55), 46, Vector2(_art.size.x * 0.8, _art.size.y * 1.5 + 60.0))
 	Juice.tween(self).tween_property(_glow, "modulate:a", 0.85, 0.5)
 	Juice.arrive(_title, Vector2(0, 16), 0.16, 0.45)
 	Juice.pop(_title, 0.12, 0.6)

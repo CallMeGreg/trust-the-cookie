@@ -147,6 +147,7 @@ class TabStrip:
 
 	func _init() -> void:
 		mouse_filter = MOUSE_FILTER_STOP
+		Pad.accept(self, func() -> void: chosen.emit((current + 1) % items.size()))
 
 	func _draw() -> void:
 		var w := size.x / maxf(items.size(), 1.0)
@@ -176,6 +177,9 @@ class FoundCard:
 	func _init() -> void:
 		super()
 		mouse_filter = MOUSE_FILTER_PASS
+		Pad.accept(self, func() -> void:
+			if found:
+				tapped.emit())
 
 	func _draw() -> void:
 		if not found:

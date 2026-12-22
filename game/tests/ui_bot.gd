@@ -1,7 +1,8 @@
 extends Node
 ## Plays whole runs through the real interface with real input events, and fails on any engine error or if the game gets
-## stuck: godot --headless --path game res://tests/ui_bot.tscn -- --no-save [--runs=6] [--wide] [--easy] [--steps=2500]
+## stuck: godot --headless --path game res://tests/ui_bot.tscn -- --no-save [--runs=6] [--wide] [--easy] [--pad] [--steps=2500]
 ## --easy lowers every target and fills the wallet, so runs reach the late days, full slots and the win screen.
+## --pad uses nothing but gamepad buttons.
 
 const Phase := RunState.Phase
 
@@ -9,6 +10,7 @@ var runs := 4
 var steps := 2500
 var wide := false
 var easy := false
+var pad := false
 var view: SubViewport
 var main: Main
 var rng := RngStream.new(20261222)
@@ -40,6 +42,8 @@ func _ready() -> void:
 			wide = true
 		elif a == "--easy":
 			easy = true
+		elif a == "--pad":
+			pad = true
 	OS.low_processor_usage_mode = false
 	watch = ErrorWatch.new()
 	OS.add_logger(watch)
@@ -82,6 +86,9 @@ func _play(i: int) -> void:
 		if easy and App.run and App.run.s.phase in [Phase.DAWN, Phase.TABLE]:
 			App.run.s.target = 60 if rng.below(4) > 0 else 900
 			App.run.s.cash = maxi(App.run.s.cash, 30)
+			if App.run.s.day % 3 == 2:  # every cookie hits: Lucky Breaks
+				for n in range(1, 37):
+					App.run.s.heat[n] = maxi(App.run.s.heat[n], 1)
 		await _act()
 		if not watch.seen.is_empty():
 			problems.append("run %d step %d on '%s' after %s" % [i, step, main.screen_name, last_action])
@@ -89,7 +96,7 @@ func _play(i: int) -> void:
 		var now := "%s %s %s" % [main.screen_name, main.sheet != null, App.run.s.commands.size() if App.run else 0]
 		still = still + 1 if now == before else 0
 		before = now
-		if still > 120:
+		if still > (600 if pad else 120):
 			problems.append("stuck on '%s' (sheet %s) after %s" % [main.screen_name, main.sheet, last_action])
 			return
 		if main.screen_name == "title" and step > 60 and App.run == null:
@@ -99,6 +106,9 @@ func _play(i: int) -> void:
 
 ## Picks something visible that can be pressed and presses it.
 func _act() -> void:
+	if pad:
+		await _press_pad()
+		return
 	var targets: Array = []
 	var root: Node = main.sheet if main.sheet else main.screen
 	_collect(root, targets)
@@ -117,6 +127,25 @@ func _act() -> void:
 	await _tap(pick[0].get_global_transform() * (pick[0].size / 2.0), hold)
 	if rng.below(12) == 0 and main.screen_name == "table" and main.sheet == null:
 		await _drag()
+
+
+func _press_pad() -> void:
+	var likely: Array = [JOY_BUTTON_A, JOY_BUTTON_A, JOY_BUTTON_A, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP]
+	if main.screen_name == "table":
+		likely.append_array([JOY_BUTTON_X, JOY_BUTTON_Y])
+	if rng.below(30) == 0:
+		likely = [JOY_BUTTON_B, JOY_BUTTON_START, JOY_BUTTON_BACK]
+	var button: int = likely[rng.below(likely.size())]
+	var focus := view.gui_get_focus_owner()
+	if button == JOY_BUTTON_A and focus is GameButton and focus.title.text in ["Give up this run", "Give up", "Start over", "Save and quit to title"] and rng.below(20) > 0:
+		button = JOY_BUTTON_DPAD_UP
+	last_action = "pad %d on %s" % [button, main.screen_name]
+	for down: bool in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = button as JoyButton
+		e.pressed = down
+		view.push_input(e)
+		await _frames(1 + rng.below(3))
 
 
 func _collect(node: Node, out: Array) -> void:

@@ -3,8 +3,7 @@ extends TextureRect
 ## A painting that fills its rectangle, with weather on top.
 
 const TICK := 1.0 / 12.0
-
-static var _boxes := {}
+const NEON := Vector4(0.5885, 0.1006, 0.0911, 0.1133)  # the sign sits in the same place in all four weathers
 
 var focus := Vector2(0.5, 0.5)  # the point of the painting to keep in view
 var _mat := ShaderMaterial.new()
@@ -35,7 +34,7 @@ static func diner(day: int) -> SceneArt:
 	var a := SceneArt.new("diner_%s.jpg" % kind)
 	a.focus = Vector2(0.56, 0.42)
 	a._neon = 0.16
-	a._param("neon_box", _box("diner_%s" % kind, "neon", Vector4(0.59, 0.1, 0.09, 0.11)))
+	a._param("neon_box", NEON)
 	match kind:
 		"rain": a._param("rain", 1.0)
 		"fog": a._param("fog", 1.0)
@@ -44,16 +43,6 @@ static func diner(day: int) -> SceneArt:
 			a._storm = true
 	a._moving = true
 	return a
-
-
-## Boxes measured on the paintings live in assets/scenes/manifest.json.
-static func _box(scene: String, name: String, fallback: Vector4) -> Vector4:
-	if _boxes.is_empty():
-		var path := "res://assets/scenes/manifest.json"
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-		_boxes = parsed.get("boxes", {"-": {}}) if parsed is Dictionary else {"-": {}}
-	var found: Variant = _boxes.get(scene, {}).get(name)
-	return Vector4(found[0], found[1], found[2], found[3]) if found is Array and found.size() == 4 else fallback
 
 
 func rainy_window(box: Vector4, amount := 0.8) -> void:

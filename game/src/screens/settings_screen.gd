@@ -135,6 +135,8 @@ class Choice:
 		items = items_
 		mouse_filter = MOUSE_FILTER_STOP
 		focus_mode = FOCUS_ALL
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
 		var w := 0.0
 		for i: String in items:
 			w = maxf(w, Draw.width(i, Style.px(14), Style.Face.BLACK) + 26.0)
@@ -149,6 +151,8 @@ class Choice:
 			if on:
 				draw_style_box(Style.box(Style.GOLD, Color.TRANSPARENT, 0.0, 8.0), Rect2(i * w + 2, 6, w - 4, size.y - 12))
 			Draw.text(self, Vector2((i + 0.5) * w, size.y / 2.0), items[i], Style.px(14), Style.Face.BLACK if on else Style.Face.SANS, Color("2a1409") if on else Style.CREAM)
+		if has_focus(true):
+			draw_style_box(GameButton.focus_ring(), r)
 
 	func _gui_input(event: InputEvent) -> void:
 		var i := -1
@@ -174,12 +178,16 @@ class Toggle:
 		mouse_filter = MOUSE_FILTER_STOP
 		focus_mode = FOCUS_ALL
 		custom_minimum_size = Vector2(56, 44)
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
 		_k = 1.0 if App.settings.values[key] else 0.0
 
 	func _draw() -> void:
 		var r := Rect2(2, 7, 52, 30)
 		var on := Color("8d2639")
 		draw_style_box(Style.box(Style.PANEL.lerp(on, _k), Color(Style.GOLD, 0.45 + 0.4 * _k), 1.2, 15.0), r)
+		if has_focus(true):
+			draw_style_box(GameButton.focus_ring(), r)
 		draw_circle(Vector2(lerpf(17, 39, _k), 22), 11.0, Style.CREAM_SOFT.lerp(Style.CREAM, _k), true, -1.0, true)
 
 	func _gui_input(event: InputEvent) -> void:

@@ -5,7 +5,7 @@ extends Node
 const FOLDER := "res://assets/audio/"
 const VOICES := 14
 const STEMS: PackedStringArray = ["table_keys", "table_bass", "table_drums", "table_vibes", "table_tension"]
-const SILENT := -60.0
+const SILENT := -80.0
 
 var _voices: Array[AudioStreamPlayer] = []
 var _next := 0
@@ -45,8 +45,13 @@ func _load_gains() -> void:
 	if not FileAccess.file_exists(FOLDER + "manifest.json"):
 		return
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "manifest.json"))
-	if parsed is Dictionary and parsed.has("gains"):
-		_gains = parsed.gains
+	if parsed is Dictionary:
+		for name: String in parsed.get("files", {}):
+			_gains[name] = float(parsed.files[name].get("gain_db", 0.0))
+
+
+func _gain(name: String) -> float:
+	return _gains.get(name, 0.0)
 
 
 func _apply_volumes() -> void:
@@ -63,10 +68,13 @@ func _set_bus(bus: String, level: float) -> void:
 	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(level * level, 0.0001)))
 
 
-func _stream(name: String, extension := "wav", loop := false) -> AudioStream:
+func _stream(name: String, loop := false) -> AudioStream:
 	if not _streams.has(name):
-		var path := FOLDER + name + "." + extension
-		var s: AudioStream = load(path) if ResourceLoader.exists(path) else null
+		var s: AudioStream = null
+		for extension: String in [".wav", ".ogg"]:
+			if ResourceLoader.exists(FOLDER + name + extension):
+				s = load(FOLDER + name + extension)
+				break
 		if s is AudioStreamOggVorbis:
 			s.loop = loop
 		elif s is AudioStreamWAV and loop:
@@ -109,7 +117,7 @@ func crack(index: int, hit: bool) -> void:
 
 func roll(on: bool) -> void:
 	if on:
-		_roll.stream = _stream("count_loop", "wav", true)
+		_roll.stream = _stream("count_loop", true)
 		_roll.volume_db = float(_gains.get("count_loop", 0.0))
 		if _roll.stream:
 			_roll.play()
@@ -131,7 +139,7 @@ func music(name: String) -> void:
 	fade.chain().tween_callback(out.stop)
 	if name == "":
 		return
-	var s: AudioStream = _table_stems() if name == "table" else _stream(name, "ogg", name != "dawn")
+	var s: AudioStream = _table_stems() if name == "table" else _stream(name, name != "dawn")
 	if s == null:
 		return
 	_music.stream = s
@@ -145,16 +153,17 @@ func _table_stems() -> AudioStream:
 		_stems = AudioStreamSynchronized.new()
 		_stems.stream_count = STEMS.size()
 		for i in STEMS.size():
-			_stems.set_sync_stream(i, _stream(STEMS[i], "ogg", true))
-			_stems.set_sync_stream_volume(i, SILENT if i > 0 else 0.0)
-			_layers[i] = SILENT if i > 0 else 0.0
+			_stems.set_sync_stream(i, _stream(STEMS[i], true))
+			_layers[i] = _gain(STEMS[i]) if i == 0 else SILENT
+			_stems.set_sync_stream_volume(i, _layers[i])
 	return _stems
 
 
 ## Breakfast is keys alone, Lunch adds bass, Dinner the whole band. `tense` is for cursed days and last cookies.
 func table_layers(meal: int, tense: bool) -> void:
 	_table_stems()
-	var want := [0.0, 0.0 if meal >= 1 else SILENT, 0.0 if meal >= 2 else SILENT, 0.0 if meal >= 2 else SILENT, 0.0 if tense else SILENT]
+	var playing := [true, meal >= 1, meal >= 2, meal >= 2, tense]
+	var want := range(STEMS.size()).map(func(i: int) -> float: return _gain(STEMS[i]) if playing[i] else SILENT)
 	for i in STEMS.size():
 		if is_equal_approx(_layers[i], want[i]):
 			continue
@@ -198,7 +207,7 @@ func set_beds(want: Dictionary, seconds := 1.5) -> void:
 			t.tween_callback(old.queue_free)
 	for name: String in want:
 		if not _beds.has(name):
-			var s := _stream(name, "ogg", true)
+			var s := _stream(name, true)
 			if s == null:
 				continue
 			var p := AudioStreamPlayer.new()

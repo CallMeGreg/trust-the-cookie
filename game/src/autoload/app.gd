@@ -13,6 +13,8 @@ var last_offer_seed := ""
 
 
 func _init() -> void:
+	_map_pad("ui_accept", JOY_BUTTON_A)  # the engine leaves these two unmapped
+	_map_pad("ui_cancel", JOY_BUTTON_B)
 	persist = not OS.get_cmdline_user_args().has("--no-save")
 	settings = Settings.new(persist)
 	profile = Profile.new(persist)
@@ -25,6 +27,13 @@ func _ready() -> void:
 		playtest = PlaytestLog.new()
 	if persist:
 		_resume()
+
+
+static func _map_pad(action: String, button: JoyButton) -> void:
+	var e := InputEventJoypadButton.new()
+	e.button_index = button
+	e.device = -1
+	InputMap.action_add_event(action, e)
 
 
 func is_playtest() -> bool:

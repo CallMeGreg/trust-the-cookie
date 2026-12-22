@@ -1,10 +1,12 @@
 extends Screen
 ## The last cookie is blank: write your own.
 
+const WALL_INK := Color("3b190c")  # dark ink on the sunlit wall
+
 var s: RunState
 var _art: SceneArt
-var _title := Style.label("Your own\nfuture", 54, Style.Face.SERIF_BOLD, Color("fff6e2"), HORIZONTAL_ALIGNMENT_CENTER)
-var _line := Style.label("Twelve days. Fate has nothing left to say.", 16, Style.Face.BOLD, Color("fff6e2"), HORIZONTAL_ALIGNMENT_CENTER)
+var _title := Style.label("Your own\nfuture", 50, Style.Face.SERIF_BOLD, WALL_INK)
+var _line := Style.paragraph("Twelve days. Fate has nothing left to say.", 17, Style.Face.BOLD, WALL_INK)
 var _paper := Paper.new()
 var _prompt := Style.label("Write your fortune", 14, Style.Face.SANS, Style.INK_SOFT)
 var _edit := LineEdit.new()
@@ -21,9 +23,6 @@ func mood() -> String:
 func build() -> void:
 	s = App.run.s
 	_make_art()
-	for l: Label in [_title, _line]:
-		l.add_theme_color_override("font_shadow_color", Color(0.2, 0.08, 0.02, 0.6))
-		l.add_theme_constant_override("shadow_offset_y", 2)
 	_title.add_theme_constant_override("line_spacing", -10)
 	_edit.max_length = 60
 	_edit.placeholder_text = "Good things come to…"
@@ -56,7 +55,7 @@ func _make_art() -> void:
 	_built_wide = wide
 	_art = SceneArt.new("victory_landscape.jpg" if wide else "victory_portrait.jpg")
 	_art.focus = Vector2(0.6, 0.5) if wide else Vector2(0.5, 0.5)
-	_art.fade(0.35 if wide else 0.0, 0.25, 0.55 if not wide else 0.0)
+	_art.fade(0.0, 0.0, 0.3 if not wide else 0.0)
 	add_child(_art)
 	move_child(_art, 0)
 
@@ -75,15 +74,13 @@ func arrange() -> void:
 	if wide:
 		x = area.position.x + 40.0
 		w = 420.0
-		_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var y := (size.y - 470.0) / 2.0
 		put(_title, x, y, 600, 140)
 		put(_line, x, y + 146.0, 600, 26)
 		bottom = y + 470.0
 	else:
-		put(_title, 0, area.position.y + 26.0, size.x, 126)
-		put(_line, 0, area.position.y + 156.0, size.x, 26)
+		put(_title, x + 4.0, area.position.y + 14.0, w, 126)
+		put(_line, x + 4.0, area.position.y + 146.0, w * 0.62, 48)
 	put(_finish, x, bottom - 54.0, w, 54)
 	var fw := (w - 16.0) / 3.0
 	for i in 3:
