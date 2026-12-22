@@ -1,0 +1,17 @@
+; Touch feedback for iOS. Source and build script: tools/ios-haptics
+
+[config]
+
+name="CookieHaptics"
+binary="cookie_haptics.xcframework"
+initialization="cookie_haptics_init"
+deinitialization="cookie_haptics_deinit"
+
+[dependencies]
+
+linked=[]
+embedded=[]
+system=["CoreHaptics.framework"]
+capabilities=[]
+files=[]
+linker_flags=[]

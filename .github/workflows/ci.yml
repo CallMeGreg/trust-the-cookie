@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: Balance simulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tools/balance-sim
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: tools/balance-sim/go.mod
+          cache: false # it has no dependencies
+      - run: go vet ./...
+      - run: go test ./...
+
+  game:
+    name: Game rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # Every download of a large file counts against the account's monthly LFS allowance, so they are kept between runs.
+      - name: List the large files of this commit
+        run: git lfs ls-files --long --include "game/**" | cut -d ' ' -f 1 | sort > .lfs-files
+      - uses: actions/cache@v6
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-files') }}
+          restore-keys: lfs-
+      - name: Get the large files
+        run: git lfs pull --include "game/**"
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/trust-the-cookie
+          key: godot-${{ runner.os }}-${{ hashFiles('tools/build/checksums.txt') }}
+      - name: Install Godot
+        run: tools/build/setup.sh editor
+      - name: Run the tests
+        run: tools/build/test.sh
+      - name: Keep the logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs
+          path: build/logs
