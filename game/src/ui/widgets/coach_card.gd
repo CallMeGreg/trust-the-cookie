@@ -5,6 +5,7 @@ extends Control
 var _title := Style.label("", 16, Style.Face.BLACK, Style.CREAM)
 var _step := Style.label("", 13, Style.Face.SANS, Style.CREAM_FAINT, HORIZONTAL_ALIGNMENT_RIGHT)
 var _text := Style.paragraph("", 14.5, Style.Face.SANS, Style.CREAM)
+var delay := 0.0  # words about a new plate wait until it has arrived
 var _shown := ""
 var _room := Rect2()
 var _hug := false
@@ -32,7 +33,7 @@ func show_note(note: Dictionary) -> void:
 	accessibility_live = AccessibilityServer.LIVE_POLITE
 	if id != _shown:
 		_shown = id
-		Juice.arrive(self, Vector2(0, 10), 0.0, 0.24)
+		Juice.arrive(self, Vector2(0, 10), delay, 0.24)
 	_fill()
 
 

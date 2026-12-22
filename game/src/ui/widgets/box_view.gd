@@ -20,6 +20,7 @@ var _luck := Pill.new("", Color("1b0b07"), Style.GOLD_LIGHT, 12.0)
 var _lucky := Pill.new("", Style.JADE_LIGHT, Color("062a20"), 9.5)
 var _caption := Style.fitted("To-Go Box", 11, 8, Style.Face.BOLD, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 var _tag_lit := true
+var _awaited := false  # a cookie is still on its way in
 
 
 func _init() -> void:
@@ -40,7 +41,7 @@ func show_cookie(c: int, hit_: bool, tag_lit: bool, heat := 0) -> void:
 	cookie = c
 	hit = hit_
 	_tag_lit = tag_lit
-	_inside.visible = c != Cookie.NONE
+	_inside.visible = c != Cookie.NONE and not _awaited
 	_slip.visible = c != Cookie.NONE
 	_slip.ring = Style.JADE_LIGHT if hit else Color.TRANSPARENT
 	_luck.visible = false
@@ -93,9 +94,10 @@ func slip_rect() -> Rect2:
 func receive(from: Rect2) -> void:
 	if Juice.calm():
 		return
+	_awaited = true
 	_inside.visible = false
-	_slip.modulate.a = 0.0
-	_lucky.modulate.a = 0.0
+	for part: Control in [_slip, _lucky, _luck]:
+		part.modulate.a = 0.0
 	var flying := Style.image(_inside.texture)
 	Juice.enable(flying)
 	flying.z_index = 5
@@ -115,6 +117,7 @@ func receive(from: Rect2) -> void:
 	t.tween_method(fly, 0.0, 1.0, 0.19)
 	t.tween_callback(func() -> void:
 		flying.queue_free()
+		_awaited = false
 		_inside.visible = cookie != Cookie.NONE
 		_inside.offset_transform_position = above)
 	t.tween_property(_inside, "offset_transform_position", Vector2.ZERO, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -122,8 +125,8 @@ func receive(from: Rect2) -> void:
 		Sfx.play("box_drop")
 		Sfx.play("box_close", -5.0, 1.0, 0.12)
 		Haptics.tap(Haptics.Tap.SOFT)
-		_slip.modulate.a = 1.0
-		_lucky.modulate.a = 1.0
+		for part: Control in [_slip, _lucky, _luck]:
+			part.modulate.a = 1.0
 		Juice.pop(self, 0.07, 0.26))
 
 

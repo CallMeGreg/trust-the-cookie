@@ -832,7 +832,10 @@ func _next_plate(direction: float, delay: float) -> void:
 	fresh.slide_in(delay + 0.06)
 	Sfx.play("plate_in", -3.0, 1.0, delay + 0.06)
 	_sync_meal_next()
+	_coach.delay = delay + 0.2
 	_refresh()
+	_coach.delay = 0.0
+	Juice.arrive(_whisper, Vector2.ZERO, delay + 0.2, 0.3)
 	_peek.queue_redraw()
 	if not _fortunes[0].visible and not _no_fortunes_yet() and not wide:
 		arrange()

@@ -14,6 +14,7 @@ var cookie := Cookie.NONE
 var hit := false
 var selected := false
 var locked := false
+var _dimmed := false
 
 var _look := ""
 var _whole := Style.image(null)
@@ -68,8 +69,7 @@ func show_cookie(c: int, hit_: bool, heat: int, tag_lit: bool, blank: bool) -> v
 	_lucky.set_text("LUCKY +%d" % heat if hit else "CAN'T HIT")
 	_luck.visible = false
 	accessibility_name = "%s, %s%s" % [Cookie.describe(c), Cookie.event_text(c), ", lucky, Heat %d" % heat if hit else ""]
-	select(false, false)
-	Juice.reset(self)
+	_rest()
 	_tag.queue_redraw()
 	_place()
 
@@ -84,14 +84,31 @@ func show_luck(value: int, clears: bool) -> void:
 	_place()
 
 
-func select(on: bool, others_dim: bool) -> void:
+## Lying on the plate, untouched. No tween, so it cannot fight the one that brings the card in.
+func _rest() -> void:
+	_mark(false, false)
+	_slip.lift = 0.0
+	modulate = Color.WHITE
+	Juice.reset(self)
+
+
+func _mark(on: bool, others_dim: bool) -> void:
 	selected = on
+	_dimmed = others_dim
 	z_index = 2 if on else 0
 	_slip.ring_width = 3.4 if on else 3.0
 	_slip.ring = Style.GOLD if on else (Style.JADE_LIGHT if hit else Color.TRANSPARENT)
+
+
+func select(on: bool, others_dim: bool) -> void:
+	if on == selected and others_dim == _dimmed:
+		return
+	_mark(on, others_dim)
 	var t := Juice.tween(self).set_parallel()
 	var shade := Color(0.6, 0.51, 0.45) if others_dim else Color.WHITE
-	t.tween_property(self, "modulate", shade, 0.12)
+	t.tween_property(self, "modulate:r", shade.r, 0.12)
+	t.tween_property(self, "modulate:g", shade.g, 0.12)
+	t.tween_property(self, "modulate:b", shade.b, 0.12)
 	t.tween_property(_slip, "lift", 1.0 if on else 0.0, 0.14)
 	if Juice.calm():
 		offset_transform_position = Vector2.ZERO
