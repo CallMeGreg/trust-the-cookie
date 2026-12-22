@@ -1,0 +1,193 @@
+class_name Style
+## Colors, type and surfaces. Painted things are textures; everything you read is set in type here.
+
+const INK := Color("35211a")
+const INK_SOFT := Color("755d4a")
+const BURGUNDY := Color("7a1f33")
+const BURGUNDY_LIGHT := Color("a8324b")
+const GOLD := Color("efb74c")
+const GOLD_LIGHT := Color("ffdc92")
+const JADE := Color("1f6a57")
+const JADE_LIGHT := Color("54bd98")
+const CREAM := Color("fdf1d9")
+const CREAM_SOFT := Color("dcc6a2")
+const CREAM_FAINT := Color("a98f70")
+const PANEL := Color(0.075, 0.027, 0.016, 0.66)
+const PANEL_SOLID := Color("1d0d08")
+const HAIRLINE := Color(0.93, 0.74, 0.42, 0.36)
+const PAPER := Color("f8edd4")
+const PAPER_EDGE := Color("d8c49a")
+const CURSE_PANEL := Color(0.27, 0.055, 0.09, 0.86)
+const CURSE_LINE := Color("b8475d")
+
+enum Face { SANS, BOLD, BLACK, SERIF, SERIF_BOLD, ITALIC, HAND }
+
+const FACES := {
+	Face.SANS: "res://assets/fonts/Lato-Medium.ttf",
+	Face.BOLD: "res://assets/fonts/Lato-Bold.ttf",
+	Face.BLACK: "res://assets/fonts/Lato-Black.ttf",
+	Face.SERIF: "res://assets/fonts/SourceSerif4.ttf",
+	Face.SERIF_BOLD: "res://assets/fonts/SourceSerif4.ttf",
+	Face.ITALIC: "res://assets/fonts/SourceSerif4-Italic.ttf",
+	Face.HAND: "res://assets/fonts/Hand.ttf",
+}
+
+static var _fonts := {}
+static var _textures := {}
+
+
+static func font(face: Face) -> Font:
+	if not _fonts.has(face):
+		var base: Font = load(FACES[face])
+		var weight := {Face.SERIF: 480, Face.SERIF_BOLD: 640, Face.ITALIC: 430}
+		if weight.has(face):
+			var v := FontVariation.new()
+			v.base_font = base
+			v.variation_opentype = {"weight": weight[face]}  # the engine ignores "wght" here
+			base = v
+		_fonts[face] = base
+	return _fonts[face]
+
+
+static func texture(path: String) -> Texture2D:
+	if not _textures.has(path):
+		_textures[path] = load("res://assets/" + path)
+	return _textures[path]
+
+
+static func icon(name: String) -> Texture2D:
+	return texture("icons/ui/%s.svg" % name)
+
+
+static func tag_icon(tag: int) -> Texture2D:
+	return icon("tag_%d" % tag)
+
+
+static func stamp(name: String) -> Texture2D:
+	return texture("stamps/%s.png" % name)
+
+
+static func px(size: float) -> int:
+	return roundi(size * App.settings.text_scale())
+
+
+static func label(text: String, size: float, face := Face.SANS, color := CREAM, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = align
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_override("font", font(face))
+	l.add_theme_font_size_override("font_size", px(size))
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+static func paragraph(text: String, size: float, face := Face.SANS, color := CREAM, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := label(text, size, face, color, align)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	return l
+
+
+## A label that shrinks its text rather than spill out of its rectangle.
+static func fitted(text: String, size: float, smallest: float, face := Face.SANS, color := CREAM, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := label(text, size, face, color, align)
+	l.resize_font_to_fit = true
+	l.maximum_font_size = px(size)
+	l.minimum_font_size = mini(px(size), roundi(smallest))
+	l.clip_text = true
+	return l
+
+
+## The largest size at which `text` wraps inside a box, without breaking a word.
+static func fit_size(text: String, face: Face, box: Vector2, largest: int, smallest: int, spacing := 0.0) -> int:
+	var f := font(face)
+	for s in range(largest, smallest, -1):
+		var widest := 0.0
+		for word in text.split(" "):
+			widest = maxf(widest, f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x)
+		if widest > box.x:
+			continue
+		var tall := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, box.x, s).y
+		var lines := roundi(tall / f.get_height(s))
+		if tall + spacing * (lines - 1) <= box.y:
+			return s
+	return smallest
+
+
+static func image(tex: Texture2D, tint := Color.WHITE) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = tex
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.modulate = tint
+	return t
+
+
+static func box(fill: Color, line := Color.TRANSPARENT, width := 1.0, radius := 10.0) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = fill
+	s.border_color = line
+	s.set_border_width_all(ceili(width) if line.a > 0.0 else 0)
+	s.set_corner_radius_all(roundi(radius))
+	s.corner_detail = 8
+	s.anti_aliasing_size = 0.6
+	return s
+
+
+## Places a paragraph and shrinks its text until it fits. The box is passed in because a wrapped label's own size never
+## gets smaller than its text.
+static func fit_paragraph(l: Label, box: Rect2, largest: float, smallest: int, spacing := 0.0) -> void:
+	var face: Font = l.get_theme_font("font")
+	for s in range(px(largest), smallest - 1, -1):
+		var tall := face.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, box.size.x, s).y
+		var lines := roundi(tall / face.get_height(s))
+		if tall + spacing * (lines - 1) <= box.size.y or s == smallest:
+			l.add_theme_font_size_override("font_size", s)
+			break
+	l.position = box.position
+	l.size = box.size
+
+
+## Thin and quiet, so a list reads as paper on the table and not as a window.
+static func dress_scroll(s: ScrollContainer) -> void:
+	var bar := s.get_v_scroll_bar()
+	bar.custom_minimum_size.x = 4
+	bar.add_theme_stylebox_override("scroll", StyleBoxEmpty.new())
+	bar.add_theme_stylebox_override("scroll_focus", StyleBoxEmpty.new())
+	for state: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		var b := box(Color(GOLD, 0.45 if state == "grabber" else 0.8), Color.TRANSPARENT, 0.0, 2.0)
+		b.content_margin_left = 2
+		b.content_margin_right = 2
+		bar.add_theme_stylebox_override(state, b)
+
+
+static func panel(style: StyleBox) -> Panel:
+	var p := Panel.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", style)
+	return p
+
+
+static func table_panel(line := HAIRLINE) -> Panel:
+	return panel(box(Color(PANEL, 0.86 if App.settings.values.high_contrast else PANEL.a), line))
+
+
+static func number(value: int) -> String:
+	var text := str(absi(value))
+	var out := ""
+	for i in text.length():
+		if i > 0 and (text.length() - i) % 3 == 0:
+			out += ","
+		out += text[i]
+	return ("-" if value < 0 else "") + out
+
+
+static func money(value: int) -> String:
+	return "$%d" % value
+
+
+static func clear_cache() -> void:
+	_textures.clear()

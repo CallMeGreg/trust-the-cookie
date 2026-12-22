@@ -66,6 +66,7 @@ static func _open(st: RunState, fortune: int) -> RunController:
 		st.heat[n] = Content.START_HEAT
 	st.bag.assign(Content.fresh_bag())
 	st.next_uid = st.bag.size() + 1
+	st.first_fortune = fortune
 	var run := RunController.new(st)
 	run._install(fortune, -1)
 	run._dawn()

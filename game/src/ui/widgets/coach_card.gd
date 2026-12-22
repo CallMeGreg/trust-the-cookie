@@ -1,0 +1,49 @@
+class_name CoachCard
+extends Control
+## A short note below the plate. It never covers a number.
+
+var _title := Style.label("", 16, Style.Face.BLACK, Style.CREAM)
+var _step := Style.label("", 13, Style.Face.SANS, Style.CREAM_FAINT, HORIZONTAL_ALIGNMENT_RIGHT)
+var _text := Style.paragraph("", 14.5, Style.Face.SANS, Style.CREAM)
+var _shown := ""
+
+
+func _init() -> void:
+	mouse_filter = MOUSE_FILTER_IGNORE
+	visible = false
+	for c: Control in [_title, _step, _text]:
+		add_child(c)
+	_text.add_theme_constant_override("line_spacing", 1)
+	resized.connect(_place)
+
+
+func show_note(note: Dictionary) -> void:
+	visible = not note.is_empty()
+	if not visible:
+		_shown = ""
+		return
+	var id: String = note.title + note.text
+	_title.text = note.title
+	_text.text = note.text
+	_step.text = "%d of 6" % note.step if note.step > 0 else ""
+	accessibility_name = note.title + " " + note.text
+	accessibility_live = AccessibilityServer.LIVE_POLITE
+	if id != _shown:
+		_shown = id
+		Juice.arrive(self, Vector2(0, 10), 0.0, 0.24)
+	_place()
+
+
+func _place() -> void:
+	var line := _title.get_line_height()
+	_title.position = Vector2(14, 9)
+	_title.size = Vector2(size.x - 28, line)
+	_step.position = _title.position
+	_step.size = _title.size
+	_text.position = Vector2(14, 11 + line)
+	_text.size = Vector2(size.x - 28, maxf(size.y - line - 15, 0))
+	queue_redraw()
+
+
+func _draw() -> void:
+	draw_style_box(Style.box(Color(0.075, 0.027, 0.016, 0.88), Style.GOLD, 1.6, 11.0), Rect2(Vector2.ZERO, size))

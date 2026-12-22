@@ -1,0 +1,191 @@
+class_name FortuneSlip
+extends Paper
+## A fortune you own, or one you could. Small ones show an emblem, what it is doing to this meal, and its name; large ones
+## add the exact effect. Tapping one opens it in full, so nothing hides behind a long press.
+
+signal tapped
+signal dragging(at: Vector2)
+signal dropped(at: Vector2)
+
+enum Mode { SMALL, LARGE }
+
+var fortune := -1
+var mode := Mode.SMALL
+var amount := ""
+var factor := ""
+var asleep := false
+var price := -1
+var show_rarity := false
+var draggable := false
+var empty_text := "empty"
+var _name: Label
+var _effect: Label
+var _press := Vector2.INF
+var _dragged := false
+
+
+func _init(mode_ := Mode.SMALL) -> void:
+	super()
+	mode = mode_
+	mouse_filter = MOUSE_FILTER_STOP
+	Juice.enable(self)
+	offset_transform_visual_only = true
+	if mode == Mode.SMALL:
+		_name = Style.label("", 11.5, Style.Face.BOLD, Style.INK)
+		_name.autowrap_mode = TextServer.AUTOWRAP_WORD
+		_name.max_lines_visible = 2
+		_name.add_theme_constant_override("line_spacing", -2)
+	else:
+		_name = Style.fitted("", 18, 12, Style.Face.SERIF_BOLD, Style.INK)
+	_effect = Style.paragraph("", 14, Style.Face.SANS, Style.INK_SOFT)
+	_effect.visible = mode == Mode.LARGE
+	add_child(_name)
+	add_child(_effect)
+	resized.connect(_place)
+
+
+func show_fortune(f: int) -> void:
+	fortune = f
+	var here := f >= 0
+	_name.visible = here
+	_effect.visible = here and mode == Mode.LARGE
+	if here:
+		var def := Content.fortunes[f]
+		band = Paper.band_for(def.rarity)
+		_name.text = def.name
+		_effect.text = def.effect
+		_name.add_theme_color_override("font_color", [Style.INK, Style.BURGUNDY, Color("7d5410")][def.rarity] if mode == Mode.LARGE else Style.INK)
+		accessibility_name = "%s. %s" % [def.name, def.effect]
+	else:
+		accessibility_name = "Empty fortune slot"
+	_place()
+	queue_redraw()
+
+
+func show_effect(amount_: String, factor_: String) -> void:
+	if amount == amount_ and factor == factor_:
+		return
+	var grew := amount_ != "" and amount_ != amount
+	amount = amount_
+	factor = factor_
+	_place()
+	queue_redraw()
+	if grew and is_inside_tree():
+		Juice.pop(self, 0.05, 0.2)
+
+
+func set_asleep(on: bool) -> void:
+	asleep = on
+	tint = Color(0.62, 0.58, 0.56) if on else Color.WHITE
+	_name.modulate.a = 0.55 if on else 1.0
+
+
+## The height a large slip needs at a given width.
+func natural_height(width: float) -> float:
+	_effect.size = Vector2(_text_width(width), 0)
+	var lines := Style.font(Style.Face.SANS).get_multiline_string_size(_effect.text, HORIZONTAL_ALIGNMENT_LEFT, _text_width(width), Style.px(14)).y
+	return maxf(14.0 + Style.px(18) * 1.3 + 4.0 + lines + 14.0, 74.0)
+
+
+func _stamp_size() -> float:
+	return clampf(size.y * 0.4, 20.0, 30.0) if mode == Mode.SMALL else 46.0
+
+
+func _text_width(width: float) -> float:
+	return width - 46.0 - 14.0 - 12.0 - 14.0
+
+
+func _place() -> void:
+	if mode == Mode.SMALL:
+		var top := size.y * 0.53
+		_name.position = Vector2(5, top)
+		_name.size = Vector2(size.x - 7, size.y - top - 2)
+		if fortune >= 0:
+			_name.add_theme_font_size_override("font_size", Style.fit_size(_name.text, Style.Face.BOLD, _name.size, Style.px(11.5), 7, -2.0))
+		_name.visible = fortune >= 0 and App.settings.values.text_size < 2
+		return
+	var x := 14.0 + 46.0 + 12.0
+	var right := 14.0
+	if amount != "" or asleep:
+		right += maxf(Draw.width(amount, Style.px(16), Style.Face.BLACK), 24.0) + 6.0
+	if show_rarity:
+		right += Draw.width(Content.RARITY_NAMES[0] + "00", Style.px(12), Style.Face.BOLD) + 14.0
+	_name.position = Vector2(x, 11)
+	_name.size = Vector2(size.x - x - right, Style.px(18) * 1.3)
+	_effect.position = Vector2(x, 11 + Style.px(18) * 1.3 + 2)
+	_effect.size = Vector2(_text_width(size.x), size.y - _effect.position.y - 6)
+
+
+func _draw() -> void:
+	if fortune < 0:
+		draw_style_box(Style.box(Color(0.05, 0.015, 0.01, 0.24), Color.TRANSPARENT, 0.0, 7.0), Rect2(Vector2.ZERO, size))
+		Draw.dashed_box(self, Rect2(Vector2.ONE, size - Vector2.ONE * 2.0), Color(Style.GOLD, 0.3), 4.0, 1.2, 7.0)
+		Draw.text(self, size / 2.0, empty_text, Style.px(11.5), Style.Face.SANS, Style.CREAM_FAINT)
+		return
+	super()
+	var def := Content.fortunes[fortune]
+	var ink: Color = [Color("6d4a2b"), Style.BURGUNDY, Color("96650f")][def.rarity]
+	var s := _stamp_size()
+	if mode == Mode.SMALL:
+		var big: bool = App.settings.values.text_size == 2
+		if big:
+			s = minf(size.x * 0.55, size.y * 0.5)
+		var at := Vector2(size.x * 0.5, 9.0 + s / 2.0) if big else Vector2(5.0 + s / 2.0, 9.0 + s / 2.0)
+		Draw.icon(self, at, s, Style.stamp(def.key.to_lower()), Color(ink, 0.4 if asleep else 0.95))
+		var room := Vector2(size.x - s - 7.0, 0)
+		var center := Vector2(size.x * 0.5, size.y * 0.8) if big else Vector2(7.0 + s + room.x / 2.0 - 1.0, 9.0 + s * 0.34)
+		if asleep:
+			Draw.icon(self, center + Vector2(0, 2), 17.0, Style.icon("sleep"), Style.INK_SOFT)
+		elif amount != "":
+			var fs := Style.px(13.5)
+			while fs > 8 and Draw.width(amount, fs, Style.Face.BLACK) > (room.x - 3.0 if not big else size.x - 8.0):
+				fs -= 1
+			Draw.text(self, center, amount, fs, Style.Face.BLACK, Style.BURGUNDY)
+			if not big:
+				Draw.text(self, center + Vector2(0, s * 0.46), factor, 9, Style.Face.BOLD, Style.INK_SOFT)
+		else:
+			Draw.text(self, center + Vector2(0, 2), "–", Style.px(13), Style.Face.BOLD, Color(Style.INK_SOFT, 0.55))
+		return
+	Draw.icon(self, Vector2(14 + s / 2.0, minf(size.y / 2.0, 44.0)), s, Style.stamp(def.key.to_lower()), Color(ink, 0.4 if asleep else 0.95))
+	if show_rarity:
+		var text := Content.RARITY_NAMES[def.rarity]
+		var fs := Style.px(12)
+		var w := Draw.width(text, fs, Style.Face.BOLD) + 16.0
+		var pill := Rect2(size.x - w - 12.0, 13.0, w, fs * 1.6)
+		draw_style_box(Style.box(Color.TRANSPARENT, ink, 1.2, pill.size.y / 2.0), pill)
+		Draw.text(self, pill.get_center(), text, fs, Style.Face.BOLD, ink)
+	elif asleep:
+		Draw.icon(self, Vector2(size.x - 24.0, 24.0), 20.0, Style.icon("sleep"), Style.INK_SOFT)
+	elif amount != "":
+		var fs := Style.px(16)
+		Draw.text(self, Vector2(size.x - 14.0, 23.0), amount, fs, Style.Face.BLACK, Style.BURGUNDY, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_press = event.global_position
+			_dragged = false
+		elif _press != Vector2.INF:
+			_press = Vector2.INF
+			if _dragged:
+				dropped.emit(event.global_position)
+			else:
+				tapped.emit()
+		accept_event()
+	elif event is InputEventMouseMotion and _press != Vector2.INF and draggable and fortune >= 0:
+		var shift: Vector2 = event.global_position - _press
+		if not _dragged and shift.length() > 10.0:
+			_dragged = true
+			z_index = 5
+			lift = 1.0
+		if _dragged:
+			offset_transform_position = shift
+			dragging.emit(event.global_position)
+		accept_event()
+
+
+func return_home() -> void:
+	z_index = 0
+	lift = 0.0
+	Juice.tween(self).tween_property(self, "offset_transform_position", Vector2.ZERO, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

@@ -1,0 +1,101 @@
+extends Node
+## The running game: settings, journal, the current run and where it is saved.
+
+const RUN_PATH := "user://run.json"
+const SEED_LETTERS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+var settings: Settings
+var profile: Profile
+var run: RunController
+var playtest: PlaytestLog
+var persist := true  # screenshots and tests turn this off
+var last_offer_seed := ""
+
+
+func _init() -> void:
+	persist = not OS.get_cmdline_user_args().has("--no-save")
+	settings = Settings.new(persist)
+	profile = Profile.new(persist)
+
+
+func _ready() -> void:
+	for problem in Content.validate():
+		push_error("Content: " + problem)
+	if is_playtest() and persist:
+		playtest = PlaytestLog.new()
+	if persist:
+		_resume()
+
+
+func is_playtest() -> bool:
+	return OS.has_feature("playtest")
+
+
+func has_run() -> bool:
+	return run != null and run.s.phase not in [RunState.Phase.OVER, RunState.Phase.WON]
+
+
+func start(next: RunController) -> void:
+	_attach(next)
+	profile.note_fortunes(run.s.seen)
+	_save()
+
+
+## Leaves a finished run. Its result was recorded when it ended.
+func finish() -> void:
+	run = null
+	if persist:
+		SaveService.erase(RUN_PATH)
+
+
+static func new_seed() -> String:
+	var text := ""
+	for i in 6:
+		text += SEED_LETTERS[randi() % SEED_LETTERS.length()]
+	return text.insert(3, "-")
+
+
+## Accepts what people type: any case, with or without the dash.
+static func clean_seed(text: String) -> String:
+	var out := ""
+	for ch in text.to_upper():
+		if (ch >= "A" and ch <= "Z") or (ch >= "0" and ch <= "9"):
+			out += ch
+	out = out.left(12)
+	return out.insert(3, "-") if out.length() == 6 else out
+
+
+func _resume() -> void:
+	var data := SaveService.read(RUN_PATH)
+	if data.is_empty():
+		return
+	var state := RunState.from_dict(data)
+	if state != null:
+		_attach(RunController.new(state))
+
+
+func _attach(next: RunController) -> void:
+	run = next
+	run.committed.connect(_on_committed)
+
+
+func _on_committed(command: String) -> void:
+	_save()
+	var s := run.s
+	if command in ["take", "slip"]:
+		profile.note_fortunes(s.seen)
+	if command == "crack":
+		profile.note_crack(s.meal[-1] if not s.meal.is_empty() else s.meals[-1].cookies[-1])
+	if playtest and s.phase == RunState.Phase.SCORED and s.outcome != RunState.Outcome.NEXT_MEAL and command in ["crack", "keep", "leave"]:
+		playtest.day_done(s)
+	if s.phase in [RunState.Phase.OVER, RunState.Phase.WON] and command in ["next", "give_up"]:
+		profile.record_run(s)
+		if playtest:
+			playtest.run_done(s)
+	if command == "write":
+		profile.record_slip(s)
+
+
+func _save() -> void:
+	if persist:
+		SaveService.write(RUN_PATH, run.s.to_dict())

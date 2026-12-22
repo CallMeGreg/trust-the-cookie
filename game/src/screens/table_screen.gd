@@ -1,0 +1,993 @@
+extends Screen
+## The day table. One plate, one decision. The run changes at once; what follows here is only the telling of it, so a tap
+## during any animation jumps to its end and is then handled normally.
+
+enum Mode { CHOOSE, BOXING, CHARM, SCORED }
+
+const BOX := RunController.BOX_SLOT
+
+var run: RunController
+var s: RunState
+var picked := -1
+var mode := Mode.CHOOSE
+var busy := false
+
+var _header := Style.label("", 16, Style.Face.BLACK)
+var _header_sub := Style.label("", 14, Style.Face.SANS, Style.CREAM_SOFT)
+var _money := Pill.new("", Color(0.05, 0.015, 0.01, 0.7), Style.CREAM, 14.0, Color(Style.GOLD, 0.5))
+var _bag := GameButton.Glyph.new("bag", "Bag")
+var _pause := GameButton.Glyph.new("pause", "Pause")
+var _goal := GoalBar.new()
+var _factors := FactorPanel.new()
+var _fortunes: Array[FortuneSlip] = []
+var _ticket := TicketStrip.new()
+var _meal: Array[MealSlip] = []
+var _tray_layer := Control.new()
+var _plates: Array[PlateView] = []
+var _front := 0
+var _box := BoxView.new()
+var _charms: Array[CharmTile] = []
+var _send := GameButton.new("Send back", GameButton.Look.DARK, "3 left", "send_back")
+var _whisper := Rich.new(14.0, Style.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+var _whisper_back := Style.panel(Style.box(Color(0.05, 0.015, 0.01, 0.55), Color.TRANSPARENT, 0.0, 8.0))
+var _crack := GameButton.new("Crack", GameButton.Look.PRIMARY, " ")
+var _other := GameButton.new("Box instead", GameButton.Look.DARK)
+var _coach := CoachCard.new()
+var _charm_panel: CharmPanel
+var _score: ScoreView
+var _peek := Control.new()
+# landscape only
+var _fortune_title := Style.label("Fortunes", 13, Style.Face.BOLD, Style.CREAM_SOFT)
+var _meal_tabs := MealTabs.new()
+var _side_panel := Style.table_panel()
+var _patterns := PatternTable.new()
+var _side_title := Style.label("Patterns", 15, Style.Face.BOLD)
+var _side_grid := NumberGrid.new()
+
+
+func mood() -> String:
+	return ["breakfast", "lunch", "dinner"][App.run.s.meal_index] if App.run else "dinner"
+
+
+func build() -> void:
+	run = App.run
+	s = run.s
+	for i in 5:
+		var f := FortuneSlip.new(FortuneSlip.Mode.LARGE if wide else FortuneSlip.Mode.SMALL)
+		f.tapped.connect(_open_fortune.bind(i))
+		_fortunes.append(f)
+		add_child(f)
+	for c: Control in [_header, _header_sub, _money, _bag, _pause, _goal, _factors, _fortune_title, _meal_tabs, _side_panel, _side_title,
+			_patterns, _side_grid]:
+		add_child(c)
+	_side_panel.visible = wide
+	_patterns.show_needs = false
+	add_child(_tray_layer)
+	_tray_layer.mouse_filter = MOUSE_FILTER_IGNORE
+	for i in 2:
+		var p := PlateView.new()
+		p.visible = false
+		_plates.append(p)
+		_tray_layer.add_child(p)
+		for slot in 3:
+			var card := p.cards[slot]
+			card.tapped.connect(_on_card.bind(i, slot))
+			card.dragging.connect(_on_drag.bind(i, slot))
+			card.dropped.connect(_on_drop.bind(i, slot))
+	add_child(_ticket)
+	for i in 5:
+		var m := MealSlip.new()
+		_meal.append(m)
+		add_child(m)
+	_peek.mouse_filter = MOUSE_FILTER_IGNORE
+	_peek.draw.connect(_draw_peek)
+	add_child(_peek)
+	for c: Control in [_box, _send, _whisper_back, _whisper, _crack, _other, _coach]:
+		add_child(c)
+	_whisper_back.gui_input.connect(_on_whisper)
+	for i in 2:
+		var t := CharmTile.new()
+		t.tapped.connect(_use_charm.bind(i))
+		_charms.append(t)
+		add_child(t)
+	_box.tapped.connect(_on_box)
+	_send.pressed.connect(_send_back)
+	_crack.pressed.connect(_commit)
+	_other.pressed.connect(_second_action)
+	_bag.pressed.connect(func() -> void: main.open_sheet(BagSheet.new()))
+	_pause.pressed.connect(func() -> void: main.open_sheet(PauseSheet.new()))
+	_ticket.tapped.connect(func() -> void: main.open_sheet(FactorSheet.new(2, _aimed())))
+	_factors.asked.connect(_ask_factor)
+	_sync(false)
+
+
+func enter() -> void:
+	Sfx.music("table")
+	Sfx.ambience(s.day)
+	if s.phase == RunState.Phase.SCORED:
+		_open_score(false)
+		return
+	_plate().slide_in(0.05)
+	Sfx.play("plate_in", 0.0, 1.0, 0.05)
+	if App.playtest:
+		App.playtest.plate_shown()
+
+
+func back() -> void:
+	if mode == Mode.CHARM:
+		_close_charm()
+	elif picked >= 0:
+		_pick(-1)
+	else:
+		main.open_sheet(PauseSheet.new())
+
+
+# --- Layout -----------------------------------------------------------------------------------------------------------
+
+func arrange() -> void:
+	if wide:
+		_arrange_wide()
+	else:
+		_arrange_tall()
+	_money.size = _money.natural()
+	if _score:
+		_score.arrange(area, wide)
+	if _charm_panel:
+		_charm_panel.arrange(_tray_area.merge(_action_area))
+
+
+var _tray_area := Rect2()
+var _action_area := Rect2()
+
+
+func _arrange_tall() -> void:
+	var ts := minf(App.settings.text_scale(), 1.3)
+	var x := area.position.x
+	var w := area.size.x
+	var y := area.position.y
+	var gap := 8.0
+	var first_day := s.lesson and s.day == 1
+	var fortunes := 0.0 if first_day else 60.0
+	var heights := {"header": 30.0 * ts, "goal": 20.0 * ts + 15.0, "factors": 54.0 * ts, "fortunes": fortunes, "ticket": 58.0, "meal": 70.0,
+		"tray": 88.0, "action": 88.0 * ts}
+	var used := gap * 7.0
+	for k: String in heights:
+		used += heights[k]
+	var spare := area.size.y - used
+	var plate := clampf(spare, 168.0, 300.0)
+	if spare > 300.0:  # very tall phones: give the extra room to the things you read most
+		var extra := minf((spare - 300.0) / 3.0, 16.0)
+		heights.ticket += extra
+		heights.meal += extra
+	var pad := maxf(area.size.y - used - plate - (heights.ticket - 58.0) - (heights.meal - 70.0), 0.0) / 2.0
+
+	_place_header(x, y, w, heights.header)
+	y += heights.header + gap * 0.5
+	put(_goal, x, y, w, heights.goal)
+	y += heights.goal + gap
+	put(_factors, x, y, w, heights.factors)
+	y += heights.factors + gap
+	var cell := (w - 6.0 * 4.0) / 5.0
+	for i in 5:
+		_fortunes[i].visible = not first_day
+		put(_fortunes[i], x + i * (cell + 6.0), y, cell, 60.0)
+	y += fortunes + (gap if fortunes > 0.0 else 0.0)
+	put(_ticket, x, y, w, heights.ticket)
+	y += heights.ticket + gap
+	for i in 5:
+		put(_meal[i], x + i * (cell + 6.0), y, cell, heights.meal)
+	y += heights.meal + gap * 0.5 + pad
+	for p in _plates:
+		put(p, x, y, w, plate)
+	put(_peek, x, y - 2.0, w, 20.0)
+	var bottom := area.end.y
+	_action_area = Rect2(x, bottom - heights.action, w, heights.action)
+	_tray_area = Rect2(x, _action_area.position.y - gap - heights.tray, w, heights.tray)
+	_place_tray(_tray_area)
+	_place_action(_action_area)
+	_fortune_title.visible = false
+	_meal_tabs.visible = false
+	_side_title.visible = false
+	_patterns.visible = false
+	_side_grid.visible = false
+
+
+func _arrange_wide() -> void:
+	var gap := 12.0
+	var h := area.size.y
+	var top := area.position.y
+	var left_w := clampf(area.size.x * 0.215, 236.0, 300.0)
+	var right_w := clampf(area.size.x * 0.262, 290.0, 360.0)
+	var lx := area.position.x
+	var rx := area.end.x - right_w
+	var cx := lx + left_w + 26.0
+	var cw := rx - 26.0 - cx
+	# left: fortunes and charms
+	_fortune_title.visible = true
+	put(_fortune_title, lx, top, left_w, 20)
+	var charms_h := 118.0
+	var room := h - 24.0 - charms_h - gap
+	var each := (room - gap * 4.0) / 5.0
+	var y := top + 24.0
+	for i in 5:
+		var f := _fortunes[i]
+		f.visible = true
+		var fh := minf(maxf(f.natural_height(left_w), 84.0), each) if f.fortune >= 0 else minf(each, 84.0)
+		put(f, lx, y, left_w, fh)
+		y += fh + gap
+	_tray_area = Rect2(cx, area.end.y - 128.0, cw, 128.0)
+	for i in 2:
+		put(_charms[i], lx + i * (left_w + gap) / 2.0, area.end.y - charms_h, (left_w - gap) / 2.0, charms_h)
+	# middle: ticket, meal, plate, box, action, send back
+	put(_ticket, cx, top, cw, 74.0)
+	var cell := (cw - 12.0 * 4.0) / 5.0
+	var meal_h := clampf(h * 0.16, 104.0, 140.0)
+	for i in 5:
+		put(_meal[i], cx + i * (cell + 12.0), top + 74.0 + 14.0, cell, meal_h)
+	var plate_top := top + 74.0 + 14.0 + meal_h + 14.0
+	var plate_h := minf(_tray_area.position.y - 18.0 - plate_top, cw * 0.62)
+	var free := _tray_area.position.y - 18.0 - plate_top - plate_h
+	for p in _plates:
+		put(p, cx + cw * 0.04, plate_top + free * 0.5, cw * 0.92, plate_h)
+	put(_peek, cx, plate_top - 6.0, cw, 22.0)
+	_place_tray(_tray_area)
+	_action_area = Rect2(cx + 160.0, _tray_area.position.y + 4.0, cw - 320.0, _tray_area.size.y - 8.0)
+	_place_action(_action_area)
+	# right: status
+	_place_header(rx, top, right_w, 34.0)
+	y = top + 34.0 + 6.0
+	put(_goal, rx, y, right_w, 40.0)
+	y += 40.0 + 14.0
+	_meal_tabs.visible = true
+	put(_meal_tabs, rx, y, right_w, 58.0)
+	y += 58.0 + 14.0
+	put(_factors, rx, y, right_w, 74.0)
+	y += 74.0 + 14.0
+	put(_side_panel, rx, y, right_w, area.end.y - y)
+	put(_side_title, rx + 14.0, y + 8.0, right_w - 28.0, 26.0)
+	_side_title.visible = true
+	put(_patterns, rx + 10.0, y + 38.0, right_w - 20.0, area.end.y - y - 48.0)
+	var grid_w := right_w - 28.0
+	put(_side_grid, rx + 14.0, y + 42.0, grid_w, minf(NumberGrid.natural_height(grid_w), area.end.y - y - 56.0))
+
+
+func _place_header(x: float, y: float, w: float, h: float) -> void:
+	_header.position = Vector2(x, y)
+	_header.size = Vector2(w, h)
+	var tw := Draw.width(_header.text, Style.px(16), Style.Face.BLACK)
+	put(_header_sub, x + tw + 8.0, y, 80.0, h)
+	put(_pause, x + w - 34.0, y + h / 2.0 - 22.0, 44, 44)
+	put(_bag, x + w - 72.0, y + h / 2.0 - 22.0, 44, 44)
+	_money.size = _money.natural()
+	var right := x + w - (76.0 if _bag.visible else 38.0)
+	_money.position = Vector2(right - _money.size.x - 4.0, y + (h - _money.size.y) / 2.0)
+
+
+func _place_tray(r: Rect2) -> void:
+	var box_w := 108.0 if not wide else 144.0
+	var send_w := 104.0 if not wide else 144.0
+	var left: bool = App.settings.values.left_handed
+	var bx := r.position.x if not left else r.end.x - box_w
+	var sx := r.end.x - send_w if not left else r.position.x
+	put(_box, bx, r.position.y - (6.0 if not wide else 12.0), box_w, r.size.y + (6.0 if not wide else 12.0))
+	put(_send, sx, r.position.y + 2.0, send_w, r.size.y - 4.0)
+	if wide:
+		return
+	var inner_x := bx + box_w + 8.0 if not left else sx + send_w + 8.0
+	var inner_w := r.size.x - box_w - send_w - 16.0
+	for i in 2:
+		put(_charms[i], inner_x + i * (inner_w + 6.0) / 2.0, r.position.y + 2.0, (inner_w - 6.0) / 2.0, r.size.y - 4.0)
+
+
+func _place_action(r: Rect2) -> void:
+	var button_h := 50.0 if not wide else 54.0
+	var hint_h := r.size.y - button_h - 4.0
+	if _buttons_shown():
+		put(_whisper, r.position.x + 6.0, r.position.y, r.size.x - 12.0, hint_h)
+		var split := 0.66 if _other.visible else 1.0
+		put(_crack, r.position.x, r.end.y - button_h, r.size.x * split - (6.0 if split < 1.0 else 0.0), button_h)
+		put(_other, r.position.x + r.size.x * split, r.end.y - button_h, r.size.x * (1.0 - split), button_h)
+	else:
+		put(_whisper, r.position.x + 14.0, r.position.y + 2.0, r.size.x - 28.0, r.size.y - 4.0)
+	put_rect(_whisper_back, r.grow_individual(0, -1, 0, -1))
+	_whisper_back.visible = not _buttons_shown() and _whisper.visible
+	_whisper_back.mouse_filter = MOUSE_FILTER_STOP if run.is_last_cookie() else MOUSE_FILTER_IGNORE
+	var tray_open := Lesson.box_open(s) or wide
+	var note := r if tray_open else Rect2(r.position.x, _tray_area.position.y, r.size.x, r.end.y - _tray_area.position.y)
+	if _buttons_shown():
+		note.size.y = maxf(r.end.y - button_h - 8.0 - note.position.y, 0.0)
+	if wide:
+		note = Rect2(r.position.x, r.position.y - 6.0, r.size.x, r.size.y - (button_h + 6.0 if _buttons_shown() else -6.0))
+	put_rect(_coach, note)
+
+
+func _buttons_shown() -> bool:
+	return _crack.visible or _other.visible
+
+
+# --- Showing the state ------------------------------------------------------------------------------------------------
+
+func _plate() -> PlateView:
+	return _plates[_front]
+
+
+func _aimed() -> int:
+	return run.option(picked) if picked >= 0 else Cookie.NONE
+
+
+func _tag_lit(cookie: int) -> bool:
+	return run.tag_interest() >> Cookie.tag(cookie) & 1 == 1
+
+
+## Puts every widget where the run says it is.
+func _sync(animate := true) -> void:
+	mode = Mode.BOXING if s.phase == RunState.Phase.BOXING else (Mode.SCORED if s.phase == RunState.Phase.SCORED else Mode.CHOOSE)
+	_header.text = "Day %d · %s" % [s.day, Content.MEAL_NAMES[s.meal_index]] if not wide else "Day %d" % s.day
+	_header_sub.text = "%d of %d" % [s.meal_index + 1, s.meals_max] if not wide else ""
+	_money.set_text(Style.money(s.cash))
+	_bag.visible = not (s.lesson and s.day == 1)
+	_meal_tabs.show_day(run)
+	_sync_plate()
+	_sync_meal()
+	_sync_tray()
+	for i in 5:
+		_fortunes[i].empty_text = "empty" if not wide else "empty slot"
+		_fortunes[i].show_fortune(s.fortunes[i] if i < s.fortunes.size() else -1)
+		_fortunes[i].set_asleep(i < s.fortunes.size() and s.asleep.has(s.fortunes[i]))
+	_refresh(animate)
+
+
+func _sync_plate() -> void:
+	var p := _plate()
+	p.visible = s.phase in [RunState.Phase.TABLE, RunState.Phase.BOXING]
+	p.set_count(run.plate_size())
+	p.crumbs.clear()
+	_deal_into(p)
+
+
+func _deal_into(p: PlateView) -> void:
+	var env := run.env()
+	p.set_count(run.plate_size())
+	for slot in 3:
+		var c: int = s.plate[slot] if slot < s.plate.size() else Cookie.NONE
+		p.cards[slot].locked = false
+		p.cards[slot].mouse_filter = MOUSE_FILTER_STOP
+		if c == Cookie.NONE:
+			p.cards[slot].show_cookie(c, false, 0, false, false)
+		else:
+			p.cards[slot].show_cookie(c, env.is_hit(c), env.hot[Cookie.num(c)], _tag_lit(c), env.is_blank(c))
+
+
+func _sync_meal() -> void:
+	var env := run.env()
+	for i in 5:
+		if i < s.meal.size():
+			var c := s.meal[i]
+			_meal[i].show_cookie(c, env.is_hit(c), _tag_lit(c), env.is_blank(c))
+		else:
+			_meal[i].show_empty(i == s.meal.size() and s.phase != RunState.Phase.SCORED)
+		_meal[i].mark(false)
+
+
+func _sync_tray() -> void:
+	var env := run.env()
+	_box.visible = Lesson.box_open(s)
+	_box.show_cookie(s.box, s.boxed() and env.is_hit(s.box), s.boxed() and _tag_lit(s.box))
+	var charms_on := Lesson.charms_open(s)
+	for i in 2:
+		_charms[i].visible = charms_on or wide
+		_charms[i].show_charm(s.charms[i] if i < s.charms.size() else -1, s.curse() == Content.Curse.FATE_SEALED)
+	_send.visible = Lesson.send_back_open(s)
+	_send.set_text_pair("Send back", "%d left" % s.send_backs)
+	_send.disabled = not run.can_send_back()
+
+
+## Everything that depends on which cookie is being looked at.
+func _refresh(animate := true) -> void:
+	var cookie := _aimed()
+	var looking := cookie != Cookie.NONE and mode == Mode.CHOOSE
+	var shown := run.preview(picked) if looking else run.standing()
+	_factors.show_result(shown, looking, animate)
+	var last_word := s.curse() == Content.Curse.LAST_WORD
+	var banked := s.best_today if last_word else s.total
+	_goal.show_values(s.target, banked if not last_word else 0, shown.luck, "Need", Style.number(run.need()), animate)
+	var filled: Array[int] = []
+	for c in s.meal:
+		if run.env().is_hit(c) and not filled.has(Cookie.num(c)):
+			filled.append(Cookie.num(c))
+	_ticket.aimed = Cookie.num(cookie) if looking and run.env().is_hit(cookie) else 0
+	_ticket.show_ticket(s, filled, animate)
+	var meal := s.meal.duplicate()
+	if looking:
+		meal.append(cookie)
+	var doing := Contribution.all(run, meal)
+	for i in s.fortunes.size():
+		_fortunes[i].show_effect(doing[s.fortunes[i]][0], doing[s.fortunes[i]][1])
+	_refresh_luck()
+	_refresh_words(shown)
+	if wide:
+		_refresh_side(shown, looking)
+
+
+func _refresh_luck() -> void:
+	if not run.is_last_cookie():
+		return
+	for slot in run.options():
+		var luck := run.preview(slot, false).luck
+		if slot == BOX:
+			_box.show_luck(luck, run.clears(luck))
+		else:
+			_plate().cards[slot].show_luck(luck, run.clears(luck))
+
+
+func _refresh_words(shown: ScoreResult) -> void:
+	var note := Coach.table_note(run, picked)
+	_coach.show_note(note)
+	_crack.visible = picked >= 0 and mode in [Mode.CHOOSE, Mode.BOXING]
+	_other.visible = (picked >= 0 and picked != BOX and mode == Mode.CHOOSE and Lesson.box_open(s)) or mode == Mode.BOXING
+	_whisper.visible = note.is_empty() and mode != Mode.CHARM
+	if mode == Mode.BOXING:
+		_crack.visible = picked >= 0
+		if picked >= 0:
+			_crack.set_text_pair("Box %d" % Cookie.num(_aimed()), "leave the rest")
+		_other.set_text_pair("Leave them" if _left_on_plate() > 1 else "Leave it")
+		_whisper.say("Box one for later. It waits there until you crack it or swap it.")
+	elif picked >= 0:
+		var n := Cookie.num(_aimed())
+		var then := ""
+		if Lesson.box_open(s):
+			if picked == BOX:
+				then = "then box one from the plate"
+			elif s.boxed():
+				then = "then keep %d in the box" % Cookie.num(s.box)
+			else:
+				then = "then choose one to box"
+		_crack.set_text_pair("Crack %d" % n, then)
+		_other.set_text_pair("Box instead")
+		_whisper.say(_hint(_aimed(), shown))
+	elif run.is_last_cookie():
+		_whisper.say(_odds_text())
+	else:
+		_whisper.say(_idle_text())
+	_send.highlight(run.is_last_cookie() and run.can_send_back() and not _any_clears())
+	_place_action(_action_area)
+
+
+func _left_on_plate() -> int:
+	return s.plate.filter(func(c: int) -> bool: return c != Cookie.NONE).size()
+
+
+func _idle_text() -> String:
+	if s.box != s.box_before and s.boxed():
+		return "%d is in the box now. Crack one of the others." % Cookie.num(s.box)
+	if not s.asleep.is_empty():
+		var names := s.asleep.map(func(f: int) -> String: return Content.fortunes[f].name)
+		return "[color=#dcc6a2]Asleep this meal: %s[/color]" % ", ".join(names)
+	var tip := "Click a cookie, or press 1–3" if wide and not OS.has_feature("mobile") else "Tap a cookie"
+	if App.settings.values.hints and s.meal.size() >= 2:
+		var away := run.one_away().filter(func(a: Dictionary) -> bool: return a.numbers.size() <= 7).slice(0, 2)
+		if not away.is_empty():
+			tip = "One away: " + " ".join(away.map(func(a: Dictionary) -> String: return "%s with %s." % [Content.patterns[a.pattern].name, Rich.list(a.numbers)]))
+	return "[color=#dcc6a2]%s[/color]" % tip
+
+
+## Lists what would complete a pattern, never what to do.
+func _hint(cookie: int, shown: ScoreResult) -> String:
+	var env := run.env()
+	var n := Cookie.num(cookie)
+	var parts: PackedStringArray = []
+	if env.is_hit(cookie):
+		parts.append("[b]%d is lucky:[/b] +%d Heat." % [n, env.hot[n]])
+	elif env.is_blank(cookie):
+		parts.append("Broken mirror: no Base, can't hit.")
+	elif n == env.silenced:
+		parts.append("%d is a miss today." % n)
+	if s.meal.size() == 4:
+		if shown.pattern_id > 0:
+			parts.append("Scores [b]%s[/b]." % Content.patterns[shown.pattern_id].name)
+		if run.clears(shown.luck):
+			parts.append(Rich.gold("Clears the day."))
+		return " ".join(parts) if not parts.is_empty() else "No pattern, no hit."
+	if App.settings.values.hints:
+		var away := run.one_away(cookie).slice(0, 2)
+		if not away.is_empty():
+			var lines: PackedStringArray = []
+			for a: Dictionary in away:
+				var numbers: Array = a.numbers
+				lines.append("%s with %s." % [Content.patterns[a.pattern].name, Rich.list(numbers) if numbers.size() <= 7 else "%d numbers" % numbers.size()])
+			parts.append("One away: " + " ".join(lines))
+	return " ".join(parts) if not parts.is_empty() else Content.TAG_NAMES[Cookie.tag(cookie)] + ". " + Cookie.event_text(cookie) + "."
+
+
+## The odds line opens the bag with the clearing cookies marked.
+func _on_whisper(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and run.is_last_cookie():
+		Haptics.tap(Haptics.Tap.LIGHT)
+		main.open_sheet(BagSheet.new())
+
+
+func _any_clears() -> bool:
+	return run.options().any(func(slot: int) -> bool: return run.clears(run.preview(slot, false).luck))
+
+
+func _odds_text() -> String:
+	var o := run.odds()
+	if _any_clears():
+		var ways := run.options().filter(func(slot: int) -> bool: return run.clears(run.preview(slot, false).luck)).size()
+		return "[b]%s[/b] What wins gets stronger, so choose what should grow." % ("%d of these clear the day." % ways if ways > 1 else "One of these clears the day.") if ways > 1 \
+				else "[b]One of these clears the day.[/b]"
+	if not run.can_send_back():
+		var more := s.meal_index + 1 < s.meals_max
+		return "None of these clears the day. " + ("%s is still to come." % Content.MEAL_NAMES[s.meal_index + 1] if more else "No send-backs left.")
+	if o.outs == 0:
+		return "None of these clears the day, and nothing left in the bag would."
+	return "[b]None of these clears the day.[/b] %d of the %d cookies left would. A fresh plate clears %s of the time." % [o.outs, o.left,
+		Rich.gold("%d%%" % roundi(o.chance * 100.0))]
+
+
+func _refresh_side(shown: ScoreResult, looking: bool) -> void:
+	var odds := run.is_last_cookie()
+	_patterns.visible = not odds
+	_side_grid.visible = odds
+	if odds:
+		BagSheet.fill_grid(_side_grid, run)
+		_side_title.text = "Bag: %d left" % (s.queue.size() - s.dealt)
+	else:
+		_side_title.text = "Patterns"
+		_patterns.show_patterns(run, shown.pattern_id if looking else -1)
+
+
+# --- Choosing ---------------------------------------------------------------------------------------------------------
+
+func _interrupt() -> bool:
+	Juice.finish_all()
+	return not busy
+
+
+func _on_card(plate_index: int, slot: int) -> void:
+	if plate_index != _front or not _interrupt():
+		return
+	if mode == Mode.CHARM:
+		_charm_panel.aim(slot)
+	elif picked == slot:
+		_commit()
+	else:
+		_pick(slot)
+
+
+func _on_box() -> void:
+	if not _interrupt():
+		return
+	if mode == Mode.CHARM:
+		_charm_panel.aim(BOX)
+	elif mode == Mode.BOXING:
+		if picked >= 0:
+			_commit()
+	elif not s.boxed():
+		if picked >= 0:
+			_second_action()
+	elif picked == BOX:
+		_commit()
+	else:
+		_pick(BOX)
+
+
+func _pick(slot: int) -> void:
+	if slot >= 0 and run.option(slot) == Cookie.NONE:
+		return
+	picked = slot
+	if slot >= 0:
+		Haptics.tap(Haptics.Tap.SELECT)
+		Sfx.play("select")
+	else:
+		Sfx.play("deselect")
+	_show_pick()
+	_refresh()
+
+
+func _show_pick() -> void:
+	for i in 3:
+		_plate().cards[i].select(picked == i, picked >= 0 and picked != i)
+	_box.select(picked == BOX, picked >= 0 and picked != BOX and mode == Mode.CHOOSE)
+	_box.invite(mode == Mode.BOXING)
+
+
+func _commit() -> void:
+	if picked < 0 or not _interrupt():
+		return
+	if mode == Mode.BOXING:
+		_keep(picked)
+	elif mode == Mode.CHOOSE:
+		_crack_cookie(picked)
+
+
+func _second_action() -> void:
+	if not _interrupt():
+		return
+	if mode == Mode.BOXING:
+		run.leave()
+		Sfx.play("deselect")
+		_after_plate()
+	elif picked >= 0 and picked != BOX:
+		_swap(picked)
+
+
+func _on_drag(at: Vector2, plate_index: int, slot: int) -> void:
+	if plate_index != _front or mode == Mode.CHARM:
+		return
+	_box.invite(Lesson.box_open(s) and _box.get_global_rect().grow(18.0).has_point(at))
+	if picked != slot:
+		picked = slot
+		_refresh()
+
+
+func _on_drop(at: Vector2, plate_index: int, slot: int) -> void:
+	if plate_index != _front:
+		return
+	var card := _plate().cards[slot]
+	_box.invite(false)
+	if mode != Mode.CHARM and Lesson.box_open(s) and _box.get_global_rect().grow(18.0).has_point(at):
+		if mode == Mode.BOXING:
+			_keep(slot)
+		else:
+			_swap(slot)
+		return
+	var row := _meal[0].get_global_rect().merge(_meal[4].get_global_rect()).grow(16.0)
+	if mode == Mode.CHOOSE and row.has_point(at):
+		_crack_cookie(slot)
+		return
+	card.return_home()
+	_show_pick()
+
+
+func _crack_cookie(slot: int) -> void:
+	if App.playtest:
+		App.playtest.crack(run, slot)
+	var cookie := run.option(slot)
+	var hit := run.env().is_hit(cookie)
+	var blank := run.env().is_blank(cookie)
+	var index := s.meal.size()
+	var card := _plate().cards[slot] if slot != BOX else null
+	var from := card.slip_rect() if card else _box.slip_rect()
+	picked = -1
+	busy = true
+	run.crack(slot)
+	Haptics.crack(hit)
+	Sfx.crack(index, hit)
+	for i in 3:
+		if i != slot:
+			_plate().cards[i].select(false, false)
+	if card:
+		card.break_open(_plate().crumbs)
+	else:
+		_box.show_cookie(Cookie.NONE, false, false)
+		Sfx.play("box_open", -4.0)
+		_plate().crumbs.burst(_plate().crumbs.get_global_transform().affine_inverse() * from.get_center(), 6, 0.8, 40.0)
+	_box.select(false, false)
+	var slip := _meal[index]
+	slip.show_cookie(cookie, hit, _tag_lit(cookie), blank)
+	slip.z_index = 4
+	var fly := Juice.fly_from(slip, from, 0.27, 0.05, 26.0)
+	fly.chain().tween_callback(func() -> void:
+		slip.z_index = 0
+		Sfx.play("slip_land", -6.0)
+		Juice.pop(slip, 0.09 if hit else 0.04, 0.2)
+		if hit:
+			_ticket.pop(Cookie.num(cookie)))
+	busy = false
+	if s.phase == RunState.Phase.BOXING:
+		mode = Mode.BOXING
+		_sync_tray()
+		_show_pick()
+		_refresh()
+		if index < 4:
+			_meal[index + 1].show_empty(true)
+	else:
+		_after_plate(0.2)
+
+
+func _keep(slot: int) -> void:
+	var card := _plate().cards[slot]
+	var from := Rect2(card.global_position + card._whole.position + card.offset_transform_position, card._whole.size)
+	var cookie := run.option(slot)
+	run.keep(slot)
+	Haptics.tap(Haptics.Tap.SOFT)
+	Sfx.play("box_drop")
+	card.visible = false
+	_box.show_cookie(cookie, run.env().is_hit(cookie), _tag_lit(cookie), true)
+	_box.invite(false)
+	_after_plate(0.06)
+	from = from  # the drop itself is played by the box
+
+
+## Trades a plate cookie with the box. Free to undo until something is cracked.
+func _swap(slot: int) -> void:
+	if not run.swap_box(slot):
+		_plate().cards[slot].return_home()
+		return
+	picked = -1
+	Haptics.tap(Haptics.Tap.SOFT)
+	Sfx.play("box_drop")
+	var env := run.env()
+	_box.show_cookie(s.box, env.is_hit(s.box), _tag_lit(s.box), true)
+	var card := _plate().cards[slot]
+	var out: int = s.plate[slot]
+	if out == Cookie.NONE:
+		card.show_cookie(out, false, 0, false, false)
+	else:
+		card.show_cookie(out, env.is_hit(out), env.hot[Cookie.num(out)], _tag_lit(out), env.is_blank(out))
+		Juice.arrive(card, Vector2(0, 46), 0.04, 0.26)
+		card.settle(0.1)
+	_show_pick()
+	_refresh()
+
+
+func _send_back() -> void:
+	if not _interrupt() or mode != Mode.CHOOSE or not run.can_send_back():
+		return
+	picked = -1
+	run.send_back()
+	Haptics.tap(Haptics.Tap.MEDIUM)
+	Sfx.play("sendback")
+	_sync_tray()
+	_next_plate(1.0, 0.0)
+
+
+## The plate leaves; either the next one arrives or the meal is scored.
+func _after_plate(delay := 0.0) -> void:
+	picked = -1
+	if s.phase == RunState.Phase.SCORED:
+		mode = Mode.SCORED
+		_crack.visible = false
+		_other.visible = false
+		_whisper.visible = false
+		_coach.show_note({})
+		_plate().slide_out()
+		_open_score(true)
+		return
+	_sync_tray()
+	_next_plate(-1.0, delay)
+
+
+func _next_plate(direction: float, delay: float) -> void:
+	mode = Mode.CHOOSE
+	var old := _plate()
+	_front = 1 - _front
+	var fresh := _plate()
+	fresh.visible = true
+	fresh.crumbs.clear()
+	Juice.reset(fresh)
+	_deal_into(fresh)
+	for card in old.cards:
+		card.locked = true
+	var leave := Juice.tween(old)
+	leave.tween_interval(maxf(delay, 0.001))
+	leave.tween_callback(func() -> void:
+		old.slide_out(direction).finished.connect(func() -> void:
+			if old != _plate():
+				old.visible = false))
+	fresh.slide_in(delay + 0.06)
+	Sfx.play("plate_in", -3.0, 1.0, delay + 0.06)
+	_sync_meal_next()
+	_refresh()
+	_peek.queue_redraw()
+	Sfx.table_layers(s.meal_index, run.is_last_cookie() or s.curse() != Content.Curse.NONE)
+	if App.playtest:
+		App.playtest.plate_shown()
+
+
+func _sync_meal_next() -> void:
+	for i in range(s.meal.size(), 5):
+		_meal[i].show_empty(i == s.meal.size())
+
+
+# --- Scoring ----------------------------------------------------------------------------------------------------------
+
+func _open_score(animate: bool) -> void:
+	_score = ScoreView.new()
+	_score.main = main
+	_score.run = run
+	add_child(_score)
+	_score.build()
+	_score.arrange(area, wide)
+	_score.done.connect(_leave_score)
+	var hide: Array[Control] = [_goal, _factors, _ticket, _box, _send, _whisper_back, _whisper, _crack, _other, _coach, _peek, _bag, _money]
+	hide.append_array(_fortunes)
+	hide.append_array(_meal)
+	hide.append_array(_charms)
+	if wide:
+		hide.append_array([_header, _fortune_title, _meal_tabs, _side_panel, _side_title, _patterns, _side_grid] as Array[Control])
+	var rects: Array[Rect2] = []
+	for m in _meal:
+		rects.append(m.get_global_rect())
+	for c in hide:
+		c.visible = false
+	_score.play(rects, animate)
+
+
+func _leave_score() -> void:
+	var outcome := s.outcome
+	if _score == null or not run.proceed():
+		return  # a second tap while the view is already leaving
+	if outcome != RunState.Outcome.NEXT_MEAL:
+		main.follow_run()
+		return
+	var old := _score
+	_score = null
+	Juice.finish_all()
+	Juice.leave(old, Vector2(0, -30), 0.16).finished.connect(old.queue_free)
+	for c: Control in [_goal, _factors, _ticket, _peek, _money]:
+		c.visible = true
+		Juice.arrive(c, Vector2(0, 12), 0.05, 0.24)
+	for m in _meal:
+		m.visible = true
+	picked = -1
+	_side_panel.visible = wide
+	_header.visible = true
+	_sync(false)
+	arrange()
+	main.backdrop.set_mood(mood(), s.day)
+	_plate().slide_in(0.1)
+	Sfx.play("plate_in", 0.0, 1.0, 0.1)
+	Sfx.table_layers(s.meal_index, s.curse() != Content.Curse.NONE)
+	if App.playtest:
+		App.playtest.plate_shown()
+
+
+# --- Charms -----------------------------------------------------------------------------------------------------------
+
+func _use_charm(index: int) -> void:
+	if not _interrupt() or mode != Mode.CHOOSE:
+		return
+	if s.curse() == Content.Curse.FATE_SEALED:
+		Sfx.play("denied")
+		_whisper.say("Fate is sealed: no charms today.")
+		return
+	picked = -1
+	_show_pick()
+	mode = Mode.CHARM
+	Sfx.play("select")
+	_charm_panel = CharmPanel.new()
+	_charm_panel.setup(run, index)
+	_charm_panel.aimed.connect(_on_charm_aim)
+	_charm_panel.cancelled.connect(_close_charm)
+	_charm_panel.confirmed.connect(_charm_used)
+	add_child(_charm_panel)
+	for c: Control in [_send, _whisper, _whisper_back, _crack, _other, _coach]:
+		c.visible = false
+	for t in _charms:
+		t.visible = wide
+	_box.visible = false if not wide else Lesson.box_open(s)
+	_charm_panel.arrange(_tray_area.merge(_action_area) if not wide else _action_area.grow_individual(0, 30, 0, 0))
+	Juice.arrive(_charm_panel, Vector2(0, 40), 0.0, 0.24)
+
+
+func _on_charm_aim(slot: int) -> void:
+	for i in 3:
+		_plate().cards[i].select(slot == i, slot >= 0 and slot != i)
+	_box.select(slot == BOX, false)
+
+
+func _charm_used(slot: int, _value: int) -> void:
+	Haptics.tap(Haptics.Tap.SUCCESS)
+	Sfx.play("charm_use")
+	var changed := slot if slot >= 0 and slot != BOX else -1
+	_close_charm()
+	_sync_plate()
+	_peek.queue_redraw()
+	if changed >= 0:
+		Juice.pop(_plate().cards[changed], 0.1, 0.35)
+
+
+func _close_charm() -> void:
+	if _charm_panel:
+		_charm_panel.queue_free()
+		_charm_panel = null
+	mode = Mode.CHOOSE
+	_show_pick()
+	_sync_tray()
+	_refresh(false)
+	arrange()
+
+
+## The Crystal ball's view: the next plates, small, above this one.
+func _draw_peek() -> void:
+	var plates := run.upcoming()
+	if plates.is_empty() or mode == Mode.SCORED:
+		return
+	var parts: PackedStringArray = []
+	for p: Array in plates:
+		parts.append(" ".join(p.map(func(c: int) -> String: return str(Cookie.num(c)))))
+	var text := "Next: " + "   then: ".join(parts)
+	var fs := Style.px(13)
+	var w := Draw.width(text, fs, Style.Face.BOLD) + 24.0
+	var r := Rect2((_peek.size.x - w) / 2.0, 0, w, fs * 1.7)
+	_peek.draw_style_box(Style.box(Color(0.16, 0.09, 0.22, 0.92), Color(0.78, 0.68, 0.95, 0.7), 1.0, r.size.y / 2.0), r)
+	Draw.text(_peek, r.get_center(), text, fs, Style.Face.BOLD, Color("efe6ff"))
+
+
+# --- Information ------------------------------------------------------------------------------------------------------
+
+func _open_fortune(i: int) -> void:
+	if i < s.fortunes.size():
+		Haptics.tap(Haptics.Tap.LIGHT)
+		main.open_sheet(FortuneSheet.new(s.fortunes[i], i))
+
+
+func _ask_factor(factor: int) -> void:
+	Haptics.tap(Haptics.Tap.LIGHT)
+	if factor == 1 and _aimed() == Cookie.NONE:
+		main.open_sheet(PatternSheet.new())
+	else:
+		main.open_sheet(FactorSheet.new(mini(factor, 3), _aimed()))
+
+
+func key(event: InputEvent) -> bool:
+	if _score:
+		if event.is_action("ui_accept") or _is_pad(event, JOY_BUTTON_A):
+			_score.advance()
+			return true
+		return false
+	if mode == Mode.CHARM:
+		return false
+	if event is InputEventKey:
+		match event.keycode:
+			KEY_1, KEY_2, KEY_3, KEY_KP_1, KEY_KP_2, KEY_KP_3:
+				var slot: int = (event.keycode - KEY_1) if event.keycode <= KEY_3 else (event.keycode - KEY_KP_1)
+				if _interrupt() and run.option(slot) != Cookie.NONE:
+					_pick(slot)
+				return true
+			KEY_4, KEY_KP_4:
+				if _interrupt() and s.boxed() and mode == Mode.CHOOSE:
+					_pick(BOX)
+				return true
+			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+				_commit()
+				return true
+			KEY_X:
+				_second_action()
+				return true
+			KEY_S:
+				_send_back()
+				return true
+			KEY_B:
+				main.open_sheet(BagSheet.new())
+				return true
+			KEY_P:
+				main.open_sheet(PatternSheet.new())
+				return true
+			KEY_LEFT, KEY_RIGHT:
+				_step(-1 if event.keycode == KEY_LEFT else 1)
+				return true
+	elif event is InputEventJoypadButton:
+		match event.button_index:
+			JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER: _step(-1)
+			JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_RIGHT_SHOULDER: _step(1)
+			JOY_BUTTON_A:
+				if picked < 0:
+					_step(1)
+				else:
+					_commit()
+			JOY_BUTTON_X: _second_action()
+			JOY_BUTTON_Y: _send_back()
+			JOY_BUTTON_BACK: main.open_sheet(BagSheet.new())
+			JOY_BUTTON_START: main.open_sheet(PauseSheet.new())
+			_: return false
+		return true
+	return false
+
+
+static func _is_pad(event: InputEvent, button: JoyButton) -> bool:
+	return event is InputEventJoypadButton and event.button_index == button
+
+
+func _step(by: int) -> void:
+	if not _interrupt():
+		return
+	var order := run.options()
+	if mode == Mode.BOXING:
+		order.erase(BOX)
+	if order.is_empty():
+		return
+	var at := order.find(picked)
+	_pick(order[posmod(at + by, order.size())] if at >= 0 else order[0 if by > 0 else order.size() - 1])

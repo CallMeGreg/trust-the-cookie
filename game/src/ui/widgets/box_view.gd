@@ -1,0 +1,138 @@
+class_name BoxView
+extends Control
+## The To-Go Box. It counts as a fourth choice: tap it to crack what is inside, or drop a cookie on it to keep that one.
+
+signal tapped
+
+var cookie := Cookie.NONE
+var hit := false
+var selected := false
+var inviting := false
+var dim := false
+var _back := Style.image(Style.texture("sprites/box_back.png"))
+var _front := Style.image(Style.texture("sprites/box_front.png"))
+var _shadow := Style.image(Style.texture("sprites/box_front_shadow.png"), Color(0, 0, 0, 0.55))
+var _inside := Style.image(null)
+var _glow := Style.image(Style.texture("ui/glow_soft.png"), Color(Style.GOLD, 0.0))
+var _slip := Paper.new()
+var _figure := Control.new()
+var _luck := Pill.new("", Color("1b0b07"), Style.GOLD_LIGHT, 12.0)
+var _caption := Style.label("To-Go Box", 11, Style.Face.BOLD, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
+var _tag_lit := true
+
+
+func _init() -> void:
+	mouse_filter = MOUSE_FILTER_STOP
+	Juice.enable(self)
+	Juice.enable(_inside)
+	for layer: Control in [_glow, _shadow, _back, _inside, _front, _slip, _luck, _caption]:
+		add_child(layer)
+	_slip.add_child(_figure)
+	_figure.mouse_filter = MOUSE_FILTER_IGNORE
+	_figure.draw.connect(_draw_slip)
+	_luck.visible = false
+	resized.connect(_place)
+
+
+func show_cookie(c: int, hit_: bool, tag_lit: bool, animate := false) -> void:
+	var was := cookie
+	cookie = c
+	hit = hit_
+	_tag_lit = tag_lit
+	_inside.visible = c != Cookie.NONE
+	_slip.visible = c != Cookie.NONE
+	_slip.ring = Style.JADE_LIGHT if hit else Color.TRANSPARENT
+	_luck.visible = false
+	if c != Cookie.NONE:
+		_inside.texture = Style.texture("sprites/%s.png" % CookieCard.VARIANTS[Cookie.uid(c) % CookieCard.VARIANTS.size()])
+	accessibility_name = "To-Go Box, " + (Cookie.describe(c) + (", lucky" if hit else "") if c != Cookie.NONE else "empty")
+	_figure.queue_redraw()
+	_place()
+	if animate and c != Cookie.NONE and c != was:
+		_drop()
+
+
+func show_luck(value: int, clears: bool) -> void:
+	if cookie == Cookie.NONE:
+		return
+	_luck.visible = true
+	_luck.fill = Style.GOLD if clears else Color("1b0b07")
+	_luck.ink = Color("2a1409") if clears else Style.CREAM_SOFT
+	_luck.line = Color.TRANSPARENT if clears else Color(Style.GOLD, 0.35)
+	_luck.set_text(Style.number(value))
+	_place()
+
+
+func select(on: bool, others_dim: bool) -> void:
+	selected = on
+	dim = others_dim
+	_slip.ring = Style.GOLD if on else (Style.JADE_LIGHT if hit else Color.TRANSPARENT)
+	var t := Juice.tween(self).set_parallel()
+	t.tween_property(self, "modulate", Color(0.62, 0.55, 0.5) if others_dim else Color.WHITE, 0.12)
+	t.tween_property(_glow, "modulate:a", 0.75 if on or inviting else 0.0, 0.16)
+	if not Juice.calm():
+		t.tween_property(self, "offset_transform_scale", Vector2.ONE * (1.07 if on else 1.0), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Glows while a cookie could be dropped in.
+func invite(on: bool) -> void:
+	inviting = on
+	Juice.tween(self).tween_property(_glow, "modulate:a", 0.8 if on or selected else 0.0, 0.16)
+
+
+func mouth() -> Rect2:
+	return Rect2(global_position + _inside.position, _inside.size)
+
+
+func slip_rect() -> Rect2:
+	return _slip.get_global_rect()
+
+
+func _drop() -> void:
+	if Juice.calm():
+		return
+	Juice.reset(_inside)
+	_inside.offset_transform_position = Vector2(0, -size.y * 0.7)
+	var t := Juice.tween(self)
+	t.tween_property(_inside, "offset_transform_position", Vector2.ZERO, 0.22).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	Juice.pop(self, 0.05, 0.24)
+
+
+func _place() -> void:
+	var cap := 15.0
+	var h := size.y - cap
+	var tex := _front.texture.get_size()
+	var w := minf(size.x, h * tex.x / tex.y)
+	h = w * tex.y / tex.x
+	var r := Rect2((size.x - w) / 2.0, size.y - cap - h, w, h)
+	for layer: TextureRect in [_back, _front]:
+		CookieCard.put(layer, r)
+	CookieCard.put(_shadow, Rect2(r.position + Vector2(5, 6), r.size))
+	CookieCard.put(_glow, r.grow(w * 0.42))
+	var inside := w * 0.56
+	CookieCard.put(_inside, Rect2(r.position.x + (w - inside) / 2.0, r.position.y + h * 0.03, inside, inside * 0.92))
+	var slip := Vector2(w * 0.66, maxf(h * 0.32, 22.0))
+	CookieCard.put(_slip, Rect2(Vector2(size.x / 2.0 - slip.x / 2.0, r.position.y + h * 0.54), slip))
+	_figure.size = slip
+	_luck.center_at(Vector2(size.x / 2.0, r.position.y + h * 0.95))
+	CookieCard.put(_caption, Rect2(0, size.y - cap, size.x, cap))
+	_caption.visible = not _luck.visible
+
+
+func _draw_slip() -> void:
+	if cookie == Cookie.NONE:
+		return
+	var s := _figure.size
+	var fs := roundi(s.y * 0.72)
+	var text := str(Cookie.num(cookie))
+	var w := Draw.width(text, fs, Style.Face.BLACK)
+	var icon := s.y * 0.46
+	var x := (s.x - w - icon - 4.0) / 2.0
+	Draw.text(_figure, Vector2(x, s.y / 2.0), text, fs, Style.Face.BLACK, Style.BURGUNDY, HORIZONTAL_ALIGNMENT_LEFT)
+	Draw.icon(_figure, Vector2(x + w + 4.0 + icon / 2.0, s.y / 2.0), icon, Style.tag_icon(Cookie.tag(cookie)), Color(Style.BURGUNDY, 1.0 if _tag_lit else 0.4))
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		tapped.emit()
+		accept_event()

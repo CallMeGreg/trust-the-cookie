@@ -21,7 +21,7 @@ const INT_FIELDS: PackedStringArray = [
 	"seed_value", "seat", "shape", "phase", "day", "cash", "next_uid", "box", "last_pattern", "house_day", "target", "total",
 	"best_today", "send_backs", "meal_index", "meals_max", "dawn_cash", "dealt", "box_before", "extra_base", "jade_coins",
 	"peek", "outcome", "restocks", "slips_rarity", "lucky_breaks", "cracks", "best_meal", "best_meal_day",
-	"best_meal_index", "last_left", "last_outs", "plates",
+	"best_meal_index", "last_left", "last_outs", "plates", "first_fortune",
 ]
 const LIST_FIELDS: PackedStringArray = [
 	"ticket", "heat", "levels", "fortunes", "ages", "charms", "bag", "orders", "queue", "meal", "plate", "asleep",
@@ -45,6 +45,7 @@ var ages: Array[int] = []  # days cleared since each was taken, same order
 var charms: Array[int] = []
 var bag: Array[int] = []  # every cookie the run owns
 var next_uid := 1
+var first_fortune := 0
 var box := Cookie.NONE
 var last_pattern := -1
 var orders: Array[int] = [0, 0, 0, 0]  # how often each special order was bought
