@@ -36,7 +36,7 @@ func _init(mode_ := Mode.SMALL) -> void:
 		_name.max_lines_visible = 2
 		_name.add_theme_constant_override("line_spacing", -2)
 	else:
-		_name = Style.fitted("", 18, 12, Style.Face.SERIF_BOLD, Style.INK)
+		_name = Style.fitted("", 18, 10, Style.Face.SERIF_BOLD, Style.INK)
 	_effect = Style.paragraph("", 14, Style.Face.SANS, Style.INK_SOFT)
 	_effect.visible = mode == Mode.LARGE
 	add_child(_name)

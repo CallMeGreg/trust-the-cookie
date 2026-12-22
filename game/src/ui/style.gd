@@ -150,15 +150,19 @@ static func box(fill: Color, line := Color.TRANSPARENT, width := 1.0, radius := 
 ## Places a paragraph and shrinks its text until it fits. The box is passed in because a wrapped label's own size never
 ## gets smaller than its text.
 static func fit_paragraph(l: Label, box: Rect2, largest: float, smallest: int, spacing := 0.0) -> void:
-	var face: Font = l.get_theme_font("font")
 	for s in range(px(largest), smallest - 1, -1):
-		var tall := face.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, box.size.x, s).y
-		var lines := roundi(tall / face.get_height(s))
-		if tall + spacing * (lines - 1) <= box.size.y or s == smallest:
+		if text_height(l, box.size.x, s, spacing) <= box.size.y or s == smallest:
 			l.add_theme_font_size_override("font_size", s)
 			break
 	l.position = box.position
 	l.size = box.size
+
+
+## How tall a label's text gets when wrapped to a width.
+static func text_height(l: Label, width: float, size: int, spacing := 0.0) -> float:
+	var face: Font = l.get_theme_font("font")
+	var tall := face.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, width - 1.5, size).y
+	return tall + spacing * (roundi(tall / face.get_height(size)) - 1)
 
 
 ## Thin and quiet, so a list reads as paper on the table and not as a window.

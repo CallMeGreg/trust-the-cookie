@@ -321,7 +321,7 @@ func _place_action(r: Rect2) -> void:
 	if wide:
 		var across := r if Lesson.box_open(s) else _tray_area  # nothing sits beside it until the box opens
 		note = Rect2(across.position.x, r.position.y - 6.0, across.size.x, r.size.y - (button_h + 6.0 if _buttons_shown() else -6.0))
-	put_rect(_coach, note)
+	_coach.settle_in(note, not wide or not Lesson.box_open(s))
 
 
 func _buttons_shown() -> bool:

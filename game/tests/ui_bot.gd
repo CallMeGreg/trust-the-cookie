@@ -2,7 +2,7 @@ extends Node
 ## Plays whole runs through the real interface with real input events, and fails on any engine error or if the game gets
 ## stuck: godot --headless --path game res://tests/ui_bot.tscn -- --no-save [--runs=6] [--wide] [--easy] [--pad] [--steps=2500]
 ## --easy lowers every target and fills the wallet, so runs reach the late days, full slots and the win screen.
-## --pad uses nothing but gamepad buttons.
+## --pad uses nothing but gamepad buttons. --live plays in the real window, to watch it or to run it on a phone.
 
 const Phase := RunState.Phase
 
@@ -11,7 +11,8 @@ var steps := 2500
 var wide := false
 var easy := false
 var pad := false
-var view: SubViewport
+var live := false
+var view: Viewport
 var main: Main
 var rng := RngStream.new(20261222)
 var problems: PackedStringArray = []
@@ -44,18 +45,25 @@ func _ready() -> void:
 			easy = true
 		elif a == "--pad":
 			pad = true
+		elif a == "--live":
+			live = true
 	OS.low_processor_usage_mode = false
 	watch = ErrorWatch.new()
 	OS.add_logger(watch)
 	AudioServer.set_bus_mute(0, true)
 	App.settings.values.speed = Settings.Speed.FAST
-	view = SubViewport.new()
-	view.size = Vector2i(2420, 1668) if wide else Vector2i(1206, 2622)
-	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	view.handle_input_locally = true
-	add_child(view)
 	main = load("res://main.tscn").instantiate()
-	view.add_child(main)
+	if live:
+		view = get_window()
+		add_child(main)
+	else:
+		var off := SubViewport.new()
+		off.size = Vector2i(2420, 1668) if wide else Vector2i(1206, 2622)
+		off.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		off.handle_input_locally = true
+		add_child(off)
+		off.add_child(main)
+		view = off
 	await _frames(2)
 	for i in runs:
 		await _play(i)
@@ -131,7 +139,7 @@ func _act() -> void:
 		_mouse(at, true)
 		await _frames(1)
 		_mouse(at, false)
-	if rng.below(60) == 0:  # turn the device in the middle of whatever is happening
+	if not live and rng.below(60) == 0:  # turn the device in the middle of whatever is happening
 		last_action += ", then turned"
 		view.size = Vector2i(view.size.y, view.size.x)
 		await _frames(3)

@@ -7,7 +7,7 @@ static var draft := ""  # survives a change of orientation or text size
 
 var s: RunState
 var _art: SceneArt
-var _title := Style.label("Your own\nfuture", 50, Style.Face.SERIF_BOLD, WALL_INK)
+var _title := Style.label("Your own\nfuture", 47, Style.Face.SERIF_BOLD, WALL_INK)
 var _line := Style.paragraph("Twelve days. Fate has nothing left to say.", 17, Style.Face.BOLD, WALL_INK)
 var _paper := Paper.new()
 var _prompt := Style.label("Write your fortune", 14, Style.Face.SANS, Style.INK_SOFT)

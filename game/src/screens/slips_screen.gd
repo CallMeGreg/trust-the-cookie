@@ -117,7 +117,11 @@ func arrange() -> void:
 		x += (area.size.x - w) / 2.0
 		put(_bar, x, y, w, 34)
 		y += 40.0
-		var h := area.size.y * (0.4 if open else 0.62)
+		var below := 50.0 + 152.0 + 60.0
+		var h := area.size.y * 0.62
+		if open:
+			h = clampf(area.size.y - 40.0 - below - 60.0, area.size.y * 0.4, area.size.y * 0.52)
+			y += maxf((area.size.y - 40.0 - below - h) / 2.0 - 12.0, 0.0)
 		put(_cookie, x, y, w, h)
 		put(_hint, x, y + h + 6.0, w, 28)
 		y += h

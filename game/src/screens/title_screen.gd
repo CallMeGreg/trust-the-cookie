@@ -23,6 +23,11 @@ func build() -> void:
 	spaced.base_font = Style.font(Style.Face.BOLD)
 	spaced.spacing_glyph = 2
 	_kind.add_theme_font_override("font", spaced)
+	for l: Label in [_kind, _line]:  # they can cross the box or the window
+		l.add_theme_color_override("font_shadow_color", Color(0.05, 0.02, 0.01, 0.5))
+		l.add_theme_constant_override("shadow_outline_size", 9)
+		l.add_theme_constant_override("shadow_offset_x", 0)
+		l.add_theme_constant_override("shadow_offset_y", 0)
 	for c: Control in [_logo, _kind, _line, _version]:
 		add_child(c)
 	_version.text = "Cookie Test · v%s" % ProjectSettings.get_setting("application/config/version") if App.is_playtest() else ""
@@ -73,6 +78,10 @@ func _make_art() -> void:
 func arrange() -> void:
 	if wide != _built_wide:
 		_make_art()
+	var squat := clampf((size.x / size.y - 0.47) / 0.22, 0.0, 1.0)  # 0 on a tall phone, 1 on an upright tablet
+	if not wide:  # less of the painting's height fits, so keep the cookie clear of the buttons
+		_art.focus.y = lerpf(0.52, 0.76, squat)
+		_art.fade(0.0, lerpf(0.35, 0.75, squat), 0.6)
 	_art.position = Vector2.ZERO
 	_art.size = size
 	var h := 54.0
@@ -101,9 +110,10 @@ func arrange() -> void:
 	_logo.add_theme_font_size_override("font_size", 60)
 	_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	put(_logo, 0, area.position.y + area.size.y * 0.075, size.x, 140)
-	put(_kind, 0, area.position.y + area.size.y * 0.075 + 152, size.x, 20)
-	put(_line, 0, area.position.y + area.size.y * 0.075 + 175, size.x, 24)
+	var top := area.position.y + area.size.y * lerpf(0.075, 0.03, squat)
+	put(_logo, 0, top, size.x, 140)
+	put(_kind, 0, top + 152, size.x, 20)
+	put(_line, 0, top + 175, size.x, 24)
 	var x := area.position.x + 10.0
 	var w := area.size.x - 20.0
 	var y := area.end.y - h - 4.0
@@ -113,6 +123,11 @@ func arrange() -> void:
 	var pair := _buttons.slice(-2)
 	put(pair[0], x, y, (w - 10.0) / 2.0, h)
 	put(pair[1], x + (w + 10.0) / 2.0, y, (w - 10.0) / 2.0, h)
+	if squat > 0.7 and _buttons.size() == 4:
+		y -= h + 10.0
+		put(_buttons[0], x, y, (w - 10.0) / 2.0, h)
+		put(_buttons[1], x + (w + 10.0) / 2.0, y, (w - 10.0) / 2.0, h)
+		return
 	for i in range(_buttons.size() - 3, -1, -1):
 		y -= h + 10.0
 		put(_buttons[i], x, y, w, h)

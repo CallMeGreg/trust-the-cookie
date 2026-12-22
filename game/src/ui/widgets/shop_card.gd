@@ -105,12 +105,18 @@ func _lay_row(side: float) -> void:
 	_art.position = Vector2(9, (size.y - side) / 2.0)
 	_art.size = Vector2(side, side)
 	var x := side + 17.0
-	var line := Style.px(16) * 1.35
+	var room := size.x - x - _price.size.x - 14
+	_name.text = _name.text.replace("\n", " ")
+	var lines := 1
+	if _name.text.contains(" ") and Draw.width(_name.text, Style.px(13), Style.Face.BLACK) > room:
+		_name.text = _name.text.replace(" ", "\n")  # two readable lines rather than one tiny one
+		lines = 2
+	var line := Style.px(16 if lines == 1 else 15) * (1.35 if lines == 1 else 2.45)
 	var top := maxf(5.0, (size.y - line - (0.0 if name_only else Style.px(13) * 2.6)) / 2.0)
 	_text.visible = not name_only
 	_price.position = Vector2(size.x - _price.size.x - 8, 8)
 	_name.position = Vector2(x, top)
-	_name.size = Vector2(size.x - x - _price.size.x - 14, line)
+	_name.size = Vector2(room, line)
 	Style.fit_paragraph(_text, Rect2(x, top + line, size.x - x - 8, size.y - top - line - 4), 13, 9, -1.0)
 
 

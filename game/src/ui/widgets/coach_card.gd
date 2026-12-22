@@ -6,6 +6,8 @@ var _title := Style.label("", 16, Style.Face.BLACK, Style.CREAM)
 var _step := Style.label("", 13, Style.Face.SANS, Style.CREAM_FAINT, HORIZONTAL_ALIGNMENT_RIGHT)
 var _text := Style.paragraph("", 14.5, Style.Face.SANS, Style.CREAM)
 var _shown := ""
+var _room := Rect2()
+var _hug := false
 
 
 func _init() -> void:
@@ -31,6 +33,23 @@ func show_note(note: Dictionary) -> void:
 	if id != _shown:
 		_shown = id
 		Juice.arrive(self, Vector2(0, 10), 0.0, 0.24)
+	_fill()
+
+
+## The space it may use. With `hug` it takes only the height of its text and leaves the rest of the table bare.
+func settle_in(room: Rect2, hug: bool) -> void:
+	_room = room
+	_hug = hug
+	_fill()
+
+
+func _fill() -> void:
+	var tall := _room.size.y
+	if _hug:
+		var words := Style.text_height(_text, _room.size.x - 28, Style.px(14.5), 1.0)
+		tall = minf(tall, 11 + _title.get_line_height() + words + 13)
+	position = _room.position
+	size = Vector2(_room.size.x, tall)
 	_place()
 
 
