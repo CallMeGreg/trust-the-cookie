@@ -22,10 +22,10 @@ Made on December 22, 2026 by an AI agent (GitHub Copilot) for `game/assets/scene
 
 Sixteen generations are used, listed below. Eleven more were rejected: five tables, two storms and four icon cookies.
 
-The raw generator output is not in the repository. It is in the Copilot session folder `9cd60f26-e159-4859-838a-9cc95a938712/images/` under the names below. The scripts need those files to be run again:
+The raw generator output is not in the repository. The owner keeps it in `trust-the-cookie-source-art.zip`, folder `images/`, under the names below. The scripts need those files to be run again:
 
 ```sh
-RAW=<session folder>/images  SCENES=game/assets/scenes  ICONS=game/assets/icons
+RAW=<unpacked archive>/images  SCENES=game/assets/scenes  ICONS=game/assets/icons
 python tools/art/scenes_table.py art/scenes/table_top.png $RAW/image-672a16274c0450db.png $RAW/image-ac1c7fa278fa45f8.png $SCENES
 python tools/art/scenes_light.py art/scenes/table_top.png $SCENES
 python tools/art/scenes_diner.py $RAW/image-c2028c853ca6e7ea.png $RAW/image-85e593b20da76018.png $RAW/image-e3cbd6499941d092.png $RAW/image-87bddda2f12c4f2b.png $SCENES

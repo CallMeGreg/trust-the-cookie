@@ -15,9 +15,8 @@ Covers `game/assets/stamps/`, `game/assets/ui/` and `game/assets/fonts/`. Made o
 Tool for all generated images: the `image_generation` tool of the GitHub Copilot app, quality "high". The tool does not report which
 image model it uses. Nobody painted over the results by hand: every correction below was made in code by the agent.
 
-The generated originals are not in the repository. They are on the owner's Mac in
-`~/Library/Caches/trust-the-cookie/art-work/art-stamps/` (`sheets/sNN.png`, `ui/*_src.png`). **Copy them somewhere permanent:** they are
-needed to rebuild the emblems, and that folder is a cache. The hashes below identify them.
+The generated originals are not in the repository. The owner keeps them in `trust-the-cookie-source-art.zip`, folder `art-stamps/`
+(`sheets/sNN.png`, `ui/*_src.png`). They are needed to rebuild the emblems. The hashes below identify them.
 
 ## Rebuild
 

@@ -6,7 +6,7 @@ Covers everything in `game/assets/sprites/`. **This artwork is AI-generated** an
 - **Everything else:** Python scripts in `tools/art/` (`build_sprites.py`, `crack_cookies.py`, `build_parts.py`, `sprite_lib.py`, `contact_sheet.py`), written by an AI agent (GitHub Copilot). No person painted on or retouched these files. "Traced points" are coordinates the agent read off a painting and typed into a script.
 - **References:** the approved designs in `art/sprites/` and `art/scenes/`, which were themselves painted with an image generator. No third-party images, photos or artist names were used as references or in prompts.
 - **Count:** 49 paintings were generated: 28 are used in the sprites, 12 served only as references for later ones, 9 were rejected and used for nothing.
-- **Source paintings** are not in the repository. The scripts expect a folder with the generator's PNG files under the names below.
+- **Source paintings** are not in the repository. The owner keeps them in `trust-the-cookie-source-art.zip`, folder `images/`. The scripts expect that folder, with the generator's PNG files under the names below.
 
 ## What every sprite went through
 
