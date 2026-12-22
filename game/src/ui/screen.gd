@@ -24,6 +24,16 @@ func enter() -> void:
 	pass
 
 
+## Choices made here but not confirmed yet. They go to restore() when the screen has to be made again, because the device was
+## turned or an option changed, and when you come back from the settings.
+func keep() -> Dictionary:
+	return {}
+
+
+func restore(_kept: Dictionary) -> void:
+	pass
+
+
 ## Escape, the Android back gesture and gamepad B.
 func back() -> void:
 	pass
@@ -36,6 +46,14 @@ func key(_event: InputEvent) -> bool:
 
 func mood() -> String:
 	return "night"
+
+
+## A list knows how far it can scroll only after its first layout.
+static func scroll_to(list: ScrollContainer, y: int) -> void:
+	for i in 2:
+		await list.get_tree().process_frame
+	if is_instance_valid(list):
+		list.scroll_vertical = y
 
 
 ## Convenience for placing a child.

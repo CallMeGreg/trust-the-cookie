@@ -28,7 +28,7 @@ var _sum := Style.label("", 13, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_AL
 var _go := GameButton.new("", GameButton.Look.PRIMARY)
 var _playing := false
 var _cleared := false
-var _deaf := false  # a double tap on the last cookie must not skip the sum as well
+var _broke := false  # the Lucky Break has sounded
 
 
 func build() -> void:
@@ -39,7 +39,7 @@ func build() -> void:
 	_cleared = s.outcome == RunState.Outcome.CLEARED
 	_head = Style.label("Day %d · %s" % [s.day, Content.MEAL_NAMES[s.meal_index]], 16, Style.Face.BLACK)
 	var env := run.env()
-	var lit: Array = s.meals[-1].lit
+	var lit: Array = s.meals[-1].get("lit", s.meal.map(func(c: int) -> int: return int(env.is_hit(c))))
 	for i in 5:
 		var m := MealSlip.new()
 		var c := s.meal[i]
@@ -71,8 +71,9 @@ func build() -> void:
 	if not _r.final_lines.is_empty():
 		data.append([_r.final_lines, "×" + _r.final_text()])
 	for i in data.size():
-		var row: Array = [Style.label(FACTORS[i], 15, Style.Face.BLACK), Style.fitted(_line_text(data[i][0], i), 14, 9, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_RIGHT),
+		var row: Array = [Style.label(FACTORS[i], 15, Style.Face.BLACK), Style.paragraph(_line_text(data[i][0], i), 14, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_RIGHT),
 			Style.label(data[i][1], 18, Style.Face.BLACK, Style.CREAM, HORIZONTAL_ALIGNMENT_RIGHT)]
+		row[1].add_theme_constant_override("line_spacing", -2)
 		_lines.append(row)
 		for l: Label in row:
 			add_child(l)
@@ -232,11 +233,11 @@ func _place_line(i: int, x: float, y: float, w: float, h: float) -> void:
 	if h > 45.0:
 		_place(_lines[i][0], x, y, nw, h * 0.56)
 		_place(total, x + w - tw, y, tw, h * 0.56)
-		_place(_lines[i][1], x, y + h * 0.52, w, h * 0.42)
+		Style.fit_paragraph(_lines[i][1], Rect2(x, y + h * 0.52, w, h * 0.46), 14, 9, true)
 		_lines[i][1].horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		return
 	_place(_lines[i][0], x, y, nw, h)
-	_place(_lines[i][1], x + nw, y, w - nw - tw - 26.0, h)
+	Style.fit_paragraph(_lines[i][1], Rect2(x + nw, y, w - nw - tw - 26.0, h), 14, 9, true)
 	_place(total, x + w - tw, y, tw, h)
 
 
@@ -256,7 +257,7 @@ func play(from: Array[Rect2], animate: bool) -> void:
 			Juice.pop(_total, 0.16, 0.3)
 		return
 	_playing = true
-	_rest(0.25)
+	Taps.changed()  # a double tap on the last cookie must not skip the sum as well
 	var staged: Array[Control] = [_title, _subtitle, _ticket, _panel, _equation, _total, _goal, _sum, _go]
 	for row: Array in _lines:
 		staged.append_array([row[0], row[1], row[2]] as Array[Control])
@@ -331,6 +332,7 @@ func _land_factor(i: int) -> void:
 
 
 func _lucky_break() -> void:
+	_broke = not Sfx.hushed()
 	main.backdrop.dip(0.55, 0.25)
 	Sfx.duck(-8.0, 2.6)
 	Sfx.play("lucky_break")
@@ -365,11 +367,6 @@ func _payoff() -> void:
 	Haptics.tap(Haptics.Tap.SUCCESS if _cleared else Haptics.Tap.MEDIUM)
 
 
-func _rest(seconds: float) -> void:
-	_deaf = true
-	get_tree().create_timer(seconds).timeout.connect(func() -> void: _deaf = false)
-
-
 func _finish_goal(animate: bool) -> void:
 	var s := run.s
 	var last_word := s.curse() == Content.Curse.LAST_WORD
@@ -394,17 +391,14 @@ func _finish_goal(animate: bool) -> void:
 
 ## First tap finishes the animation, the next moves on.
 func advance() -> void:
-	if _deaf:
-		return
 	if _playing:
 		Juice.finish_all()
 		Sfx.roll(false)
 		_playing = false
-		if _r.lucky_break:
+		if _r.lucky_break and not _broke:
 			Sfx.play("lucky_break")
 		_payoff()
-		_go.rest()
-		_rest(0.25)
+		Taps.changed()
 		return
 	done.emit()
 

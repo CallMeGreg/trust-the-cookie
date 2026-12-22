@@ -18,7 +18,7 @@ Godot's Export window for iOS: they make the iPhone portrait-only and the iPad f
 ## Every day
 
 ```sh
-tools/build/test.sh                 # rules tests
+tools/build/test.sh                 # rules, then the interface played with real input
 tools/build/ios.sh test sim         # in a simulator
 tools/build/ios.sh test device      # on a connected iPhone, signed automatically
 tools/build/ios.sh test upload      # to TestFlight

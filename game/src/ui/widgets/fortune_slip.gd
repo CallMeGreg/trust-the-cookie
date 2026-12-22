@@ -36,9 +36,10 @@ func _init(mode_ := Mode.SMALL) -> void:
 		_name.max_lines_visible = 2
 		_name.add_theme_constant_override("line_spacing", -2)
 	else:
-		_name = Style.fitted("", 18, 10, Style.Face.SERIF_BOLD, Style.INK)
+		_name = Style.paragraph("", 18, Style.Face.SERIF_BOLD, Style.INK)
 	_effect = Style.paragraph("", 14, Style.Face.SANS, Style.INK_SOFT)
 	_effect.visible = mode == Mode.LARGE
+	_effect.add_theme_constant_override("line_spacing", 1)
 	add_child(_name)
 	add_child(_effect)
 	resized.connect(_place)
@@ -86,8 +87,8 @@ func set_asleep(on: bool) -> void:
 ## The height a large slip needs at a given width.
 func natural_height(width: float) -> float:
 	_effect.size = Vector2(_text_width(width), 0)
-	var lines := Style.font(Style.Face.SANS).get_multiline_string_size(_effect.text, HORIZONTAL_ALIGNMENT_LEFT, _text_width(width), Style.px(14)).y
-	return maxf(14.0 + Style.px(18) * 1.3 + 4.0 + lines + 14.0, 74.0)
+	var lines := Style.text_height(_effect, _text_width(width), Style.px(14))
+	return maxf(14.0 + _fit_name(width) + 4.0 + lines + 14.0, 74.0)
 
 
 func _stamp_size() -> float:
@@ -96,6 +97,14 @@ func _stamp_size() -> float:
 
 func _text_width(width: float) -> float:
 	return width - 46.0 - 14.0 - 12.0 - 14.0
+
+
+## Leaves room for the figure in the corner even while there is none, so a name never jumps when one appears.
+func _fit_name(width: float, largest := 18.0) -> float:
+	var corner := maxf(Draw.width(amount, Style.px(16), Style.Face.BLACK), 34.0) + 6.0
+	if show_rarity:
+		corner = Draw.width(Content.RARITY_NAMES[0] + "00", Style.px(12), Style.Face.BOLD) + 14.0
+	return Style.fit_name(_name, Style.Face.SERIF_BOLD, Vector2(72, 11), width - 72.0 - 14.0 - corner, largest)
 
 
 func _place() -> void:
@@ -108,16 +117,12 @@ func _place() -> void:
 		_name.size = room
 		_name.visible = fortune >= 0 and App.settings.values.text_size < 2
 		return
-	var x := 14.0 + 46.0 + 12.0
-	var right := 14.0
-	if amount != "" or asleep:
-		right += maxf(Draw.width(amount, Style.px(16), Style.Face.BLACK), 24.0) + 6.0
-	if show_rarity:
-		right += Draw.width(Content.RARITY_NAMES[0] + "00", Style.px(12), Style.Face.BOLD) + 14.0
-	_name.position = Vector2(x, 11)
-	_name.size = Vector2(size.x - x - right, Style.px(18) * 1.3)
-	var top := 11 + Style.px(18) * 1.3 + 2
-	Style.fit_paragraph(_effect, Rect2(x, top, _text_width(size.x), size.y - top - 6), 14, 9)
+	for largest: float in [18.0, 15.0, 12.0]:  # what it does matters more than what it is called
+		var top := 11 + _fit_name(size.x, largest) + 2
+		var room := Rect2(72, top, _text_width(size.x), size.y - top - 6)
+		if largest == 12.0 or Style.text_height(_effect, room.size.x, Style.px(11)) <= room.size.y:
+			Style.fit_paragraph(_effect, room, minf(largest - 1.0, 14.0), 9)
+			break
 
 
 func _draw() -> void:

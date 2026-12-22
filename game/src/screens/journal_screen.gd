@@ -33,6 +33,14 @@ func build() -> void:
 		add_child(c)
 
 
+func keep() -> Dictionary:
+	return {"scroll": _scroll.scroll_vertical}
+
+
+func restore(kept: Dictionary) -> void:
+	scroll_to(_scroll, kept.scroll)
+
+
 func arrange() -> void:
 	var w := minf(area.size.x, 1040.0)
 	var x := area.position.x + (area.size.x - w) / 2.0

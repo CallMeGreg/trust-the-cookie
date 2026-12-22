@@ -12,6 +12,9 @@ const SLEEP_AFTER := 150.0  # seconds without a touch before the device may turn
 ## Neighbors in one flow cross-fade; anything bigger dims the lamp.
 const NEAR := [["shop", "order"], ["shop", "slips"], ["settings", "credits"], ["ticket", "first_fortune"]]
 
+## Visited in the middle of something else, which should be as it was afterwards.
+const ASIDES: PackedStringArray = ["settings", "credits"]
+
 const SCREENS := {
 	"title": "res://src/screens/title_screen.gd",
 	"ticket": "res://src/screens/ticket_screen.gd",
@@ -46,6 +49,7 @@ var _curtain_material := ShaderMaterial.new()
 var _moving := false
 var _stale := false
 var _untouched := 0.0
+var _aside := {}  # the screen the settings were opened over, and what was chosen there
 var _pushed := {}  # stick axis -> direction held
 
 
@@ -118,7 +122,6 @@ func _relayout() -> void:
 	_curtain_material.set_shader_parameter("aspect", units / minf(units.x, units.y))
 	backdrop.arrange(units, wide)
 	if turned:
-		close_sheet(true)
 		_rebuild.call_deferred()  # the other orientation is another design, not a stretched one
 		return
 	if screen:
@@ -158,7 +161,9 @@ func _rebuild() -> void:
 	if _moving:
 		_stale = true  # the screen may be on its way out; look again when the curtain is up
 	elif screen_name != "":
-		_swap(screen_name, false)
+		_swap(screen_name, false, screen.keep())
+		if sheet:
+			sheet.arrange()
 
 
 # --- Screens ----------------------------------------------------------------------------------------------------------
@@ -185,15 +190,23 @@ func show_screen(target: String) -> void:
 	if screen == null:
 		_swap(target, true)
 		return
+	var kept := {}
+	if not target in ASIDES:
+		if _aside.get("name", "") == target:
+			kept = _aside.kept
+		_aside = {}
+	elif not screen_name in ASIDES:
+		_aside = {"name": screen_name, "kept": screen.keep()}
 	if NEAR.any(func(pair: Array) -> bool: return pair.has(target) and pair.has(screen_name) and target != screen_name):
 		_cross_fade(target)
 		return
 	_moving = true
+	_retire(screen)
 	Sfx.play("whoosh_soft", -8.0)
 	_curtain.visible = true
 	_curtain.mouse_filter = MOUSE_FILTER_STOP
 	await _draw_curtain(0.0, 1.0, 0.16)
-	_swap(target, true)
+	_swap(target, true, kept)
 	await _draw_curtain(1.0, 0.0, 0.26)
 	_curtain.visible = false
 	_curtain.mouse_filter = MOUSE_FILTER_IGNORE
@@ -207,8 +220,7 @@ func _cross_fade(target: String) -> void:
 	Juice.finish_all()
 	var old := screen
 	screen = null
-	old.mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED
-	old.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED
+	_retire(old)
 	_swap(target, true)
 	_holder.move_child(old, -1)
 	var t := old.create_tween()
@@ -216,12 +228,36 @@ func _cross_fade(target: String) -> void:
 	t.tween_callback(old.queue_free)
 
 
+## A screen on its way out no longer listens, also not to keys and gamepads.
+func _retire(old: Screen) -> void:
+	old.mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED
+	old.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED
+	get_viewport().gui_release_focus()
+
+
 func follow_run() -> void:
 	show_screen(route())
 
 
-func _swap(target: String, animate: bool) -> void:
+func give_up() -> void:
+	App.run.give_up()
+	follow_run()
+
+
+func new_run() -> void:
+	App.abandon()
+	show_screen("ticket" if App.profile.taught else "title")
+
+
+func replay_first_day() -> void:
+	App.abandon()
+	App.start(RunController.begin_lesson(App.new_seed()))
+	follow_run()
+
+
+func _swap(target: String, animate: bool, kept := {}) -> void:
 	Juice.finish_all()
+	Taps.changed()
 	if screen:
 		_holder.remove_child(screen)
 		screen.queue_free()
@@ -234,6 +270,8 @@ func _swap(target: String, animate: bool) -> void:
 	screen.area = area
 	screen.build()
 	_fit(screen)
+	if not kept.is_empty():
+		screen.restore(kept)
 	var day := App.run.s.day if App.run else 1
 	backdrop.set_mood(screen.mood(), day)
 	if animate:
@@ -253,6 +291,7 @@ func _draw_curtain(from: float, to: float, seconds: float) -> void:
 
 func open_sheet(next: Sheet) -> void:
 	close_sheet(true)
+	Taps.changed()
 	sheet = next
 	sheet.main = self
 	get_viewport().gui_release_focus()
@@ -266,13 +305,20 @@ func close_sheet(at_once := false) -> void:
 		return
 	var old := sheet
 	sheet = null
+	Taps.changed()
 	_holder.focus_behavior_recursive = FOCUS_BEHAVIOR_INHERITED
 	old.close(at_once)
+
+
+## What a sheet calls when it is done. It reaches the screen that is there by then: turning the device makes a new one.
+func reply(method: StringName) -> Callable:
+	return func(...args: Array) -> void: screen.callv(method, args)
 
 
 # --- Input ------------------------------------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	Taps.pass_time(delta)
 	if _untouched < SLEEP_AFTER:
 		_untouched += delta
 		if _untouched >= SLEEP_AFTER:
@@ -284,6 +330,17 @@ func _input(event: InputEvent) -> void:
 		if _untouched >= SLEEP_AFTER:
 			DisplayServer.screen_set_keep_on(true)
 		_untouched = 0.0
+	if Taps.must_drop(event):
+		get_viewport().set_input_as_handled()
+	elif not event.is_pressed() and (event is InputEventMouseButton or event is InputEventScreenTouch):
+		_forget_clicked.call_deferred()
+
+
+## A clicked control keeps focus without showing it, and the next Enter would press it again.
+func _forget_clicked() -> void:
+	var c := get_viewport().gui_get_focus_owner()
+	if c and not c is LineEdit and not c.has_focus(true):
+		c.release_focus()
 
 
 func _notification(what: int) -> void:

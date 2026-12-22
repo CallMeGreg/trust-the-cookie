@@ -37,6 +37,17 @@ func build() -> void:
 	_refresh()
 
 
+func keep() -> Dictionary:
+	return {"kind": _kind, "a": _a, "b": _b}
+
+
+func restore(kept: Dictionary) -> void:
+	_kind = kept.kind
+	_a = kept.a
+	_b = kept.b
+	_refresh()
+
+
 func _switch(kind: int) -> void:
 	_kind = kind
 	_a = 0
@@ -137,10 +148,10 @@ func _refresh() -> void:
 
 func _order() -> void:
 	if run.order(_kind, _a, _b):
+		main.show_screen("shop")  # first, because a change of screen drops the sounds still waiting
 		Sfx.play("stamp")
 		Sfx.play("heat_up" if _kind == Content.Order.EXTRA_SPICY else "slip_land", 0.0, 1.0, 0.12)
 		Haptics.tap(Haptics.Tap.SUCCESS)
-		main.show_screen("shop")
 
 
 func arrange() -> void:

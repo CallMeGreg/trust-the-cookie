@@ -149,10 +149,7 @@ func _first_run() -> void:
 
 
 func _ask_new_run() -> void:
-	main.open_sheet(ConfirmSheet.new("Start a new run?", "Your run on Day %d will be lost." % App.run.s.day, "Start over", func() -> void:
-		App.run.give_up()
-		App.finish()
-		main.show_screen("ticket" if App.profile.taught else "title"), "Keep it"))
+	main.open_sheet(ConfirmSheet.new("Start a new run?", "Your run on Day %d will be lost." % App.run.s.day, "Start over", main.new_run, "Keep it"))
 
 
 ## Android expects Back on the first screen to leave the app. The run is already saved.

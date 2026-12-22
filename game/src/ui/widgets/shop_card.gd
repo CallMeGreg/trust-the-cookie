@@ -112,12 +112,14 @@ func _lay_row(side: float) -> void:
 		_name.text = _name.text.replace(" ", "\n")  # two readable lines rather than one tiny one
 		lines = 2
 	var line := Style.px(16 if lines == 1 else 15) * (1.35 if lines == 1 else 2.45)
-	var top := maxf(5.0, (size.y - line - (0.0 if name_only else Style.px(13) * 2.6)) / 2.0)
+	if size.y < line + Style.px(13) * 2.2:
+		line *= 0.86  # a low card and large text: every bit counts
+	var top := maxf(3.0 if size.y < 56.0 else 5.0, (size.y - line - (0.0 if name_only else Style.px(13) * 2.6)) / 2.0)
 	_text.visible = not name_only
 	_price.position = Vector2(size.x - _price.size.x - 8, 8)
 	_name.position = Vector2(x, top)
 	_name.size = Vector2(room, line)
-	Style.fit_paragraph(_text, Rect2(x, top + line, size.x - x - 8, size.y - top - line - 4), 13, 9, -1.0)
+	Style.fit_paragraph(_text, Rect2(x, top + line, size.x - x - 8, size.y - top - line - 4), 13, 9)
 
 
 func _draw() -> void:

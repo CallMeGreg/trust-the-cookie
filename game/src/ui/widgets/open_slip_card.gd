@@ -7,9 +7,10 @@ signal tapped
 var fortune := -1
 var sold := false
 var _label := Style.label("Open slip", 12, Style.Face.SANS, Style.INK_SOFT)
-var _name := Style.fitted("", 18, 11, Style.Face.SERIF_BOLD, Style.INK)
+var _name := Style.paragraph("", 18, Style.Face.SERIF_BOLD, Style.INK)
 var _text := Style.paragraph("", 13.5, Style.Face.SANS, Style.INK_SOFT)
 var _price := Pill.price(0)
+var _stamp_y := 0.0
 
 
 func _init() -> void:
@@ -61,10 +62,11 @@ func _place() -> void:
 	var s := 30.0
 	_label.position = Vector2(12, 8)
 	_label.size = Vector2(size.x - 24, Style.px(12) * 1.3)
-	_name.position = Vector2(12 + s + 6, 8 + _label.size.y)
-	_name.size = Vector2(size.x - 24 - s - 6, Style.px(18) * 1.3)
-	var top := maxf(_name.position.y + _name.size.y + 1, 8 + _label.size.y + s)
-	Style.fit_paragraph(_text, Rect2(12, top, size.x - 22, size.y - top - _price.size.y - 12), 13.5, 9, -1.0)
+	var under := 8 + _label.size.y
+	var tall := maxf(Style.fit_name(_name, Style.Face.SERIF_BOLD, Vector2(12 + s + 6, under), size.x - 24 - s - 6, 18), s)
+	_stamp_y = under + tall / 2.0
+	var top := under + tall + 1
+	Style.fit_paragraph(_text, Rect2(12, top, size.x - 22, size.y - top - _price.size.y - 12), 13.5, 9)
 
 
 func _draw() -> void:
@@ -74,7 +76,7 @@ func _draw() -> void:
 		return
 	super()
 	var def := Content.fortunes[fortune]
-	Draw.icon(self, Vector2(12 + 15, _name.position.y + 14), 30.0, Style.stamp(def.key.to_lower()), [Color("6d4a2b"), Style.BURGUNDY, Color("96650f")][def.rarity])
+	Draw.icon(self, Vector2(12 + 15, _stamp_y), 30.0, Style.stamp(def.key.to_lower()), [Color("6d4a2b"), Style.BURGUNDY, Color("96650f")][def.rarity])
 
 
 var _press := Vector2.INF

@@ -75,17 +75,19 @@ func arrange() -> void:
 	_body.custom_minimum_size.x = w - 10.0
 
 
+func keep() -> Dictionary:
+	return {"scroll": _scroll.scroll_vertical}
+
+
+func restore(kept: Dictionary) -> void:
+	scroll_to(_scroll, kept.scroll)
+
+
 func _ask_replay() -> void:
-	var go := func() -> void:
-		if App.has_run():
-			App.run.give_up()
-		App.finish()
-		App.start(RunController.begin_lesson(App.new_seed()))
-		main.follow_run()
 	if App.has_run():
-		main.open_sheet(ConfirmSheet.new("Replay the first day?", "This starts a guided run. Your run on Day %d will be lost." % App.run.s.day, "Start over", go, "Keep it"))
+		main.open_sheet(ConfirmSheet.new("Replay the first day?", "This starts a guided run. Your run on Day %d will be lost." % App.run.s.day, "Start over", main.replay_first_day, "Keep it"))
 	else:
-		go.call()
+		main.replay_first_day()
 
 
 func back() -> void:
@@ -116,8 +118,9 @@ class SettingRow:
 		var c := control.custom_minimum_size
 		control.size = c
 		control.position = Vector2(size.x - c.x, (size.y - c.y) / 2.0)
+		note.visible = note.text != "" and size.x - c.x > 130.0  # large text and a wide control leave no room for it
 		var th := Style.px(16) * 1.4
-		var nh := Style.px(13) * 1.4 if note.text != "" else 0.0
+		var nh := Style.px(13) * 1.4 if note.visible else 0.0
 		title.position = Vector2(0, (size.y - th - nh) / 2.0)
 		title.size = Vector2(size.x - c.x - 10, th)
 		note.position = Vector2(0, title.position.y + th)
@@ -131,11 +134,12 @@ class Choice:
 	extends Control
 	var key := ""
 	var items: Array = []
+	var _press := Vector2.INF
 
 	func _init(key_: String, items_: Array) -> void:
 		key = key_
 		items = items_
-		mouse_filter = MOUSE_FILTER_STOP
+		mouse_filter = MOUSE_FILTER_PASS
 		focus_mode = FOCUS_ALL
 		focus_entered.connect(queue_redraw)
 		focus_exited.connect(queue_redraw)
@@ -158,7 +162,9 @@ class Choice:
 
 	func _gui_input(event: InputEvent) -> void:
 		var i := -1
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			_press = event.global_position
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and _press.distance_to(event.global_position) < 12.0:
 			i = clampi(int(event.position.x / (size.x / items.size())), 0, items.size() - 1)
 		elif event.is_action_pressed("ui_accept"):
 			i = (App.settings.values[key] + 1) % items.size()
@@ -174,10 +180,11 @@ class Toggle:
 	extends Control
 	var key := ""
 	var _k := 0.0
+	var _press := Vector2.INF
 
 	func _init(key_: String) -> void:
 		key = key_
-		mouse_filter = MOUSE_FILTER_STOP
+		mouse_filter = MOUSE_FILTER_PASS
 		focus_mode = FOCUS_ALL
 		custom_minimum_size = Vector2(56, 44)
 		focus_entered.connect(queue_redraw)
@@ -193,7 +200,13 @@ class Toggle:
 		draw_circle(Vector2(lerpf(17, 39, _k), 22), 11.0, Style.CREAM_SOFT.lerp(Style.CREAM, _k), true, -1.0, true)
 
 	func _gui_input(event: InputEvent) -> void:
-		if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or event.is_action_pressed("ui_accept"):
+		var tapped := event.is_action_pressed("ui_accept")
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				_press = event.global_position
+			else:
+				tapped = _press.distance_to(event.global_position) < 12.0
+		if tapped:
 			var on: bool = not App.settings.values[key]
 			App.settings.set_value(key, on)
 			Haptics.tap(Haptics.Tap.LIGHT)

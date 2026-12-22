@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Imports the project and runs the headless tests. Exits with an error when a test fails or the run ends without a verdict.
+# Imports the project and tests it without a display: the rules, then the interface played with real input events. Exits with
+# an error when something fails or a run ends without a verdict.
 #
-#   tools/build/test.sh [filter]     filter: part of "file:test", for example test_scoring or test_run.gd:test_box
+#   tools/build/test.sh              everything, about half a minute
+#   tools/build/test.sh <filter>     only rules tests whose "file:test" contains it, for example test_run.gd:test_box
 #
-# Needs only the editor (tools/build/setup.sh editor), no export templates and no display.
+# Needs only the editor (tools/build/setup.sh editor), no export templates.
 set -euo pipefail
 
 # shellcheck source=tools/build/lib.sh
@@ -15,8 +17,22 @@ find_godot
 say "Importing the project"
 quietly import "$GODOT" --headless --path "$GAME" --import
 
-say "Running the tests"
-log=$BUILD/logs/test.log
-# --quit-after: a runner that breaks before its own quit() would otherwise wait forever, and then leave with exit code 0.
-"$GODOT" --headless --path "$GAME" --quit-after 20000 -s tests/run_tests.gd ${1:+-- "$1"} 2>&1 | tee "$log"
-grep -Eq '^[1-9][0-9]* passed, 0 failed' "$log" || die "The tests did not finish."
+# run <verdict> <Godot arguments...>: shows what the run prints and expects its last word to match the verdict.
+# --quit-after: a script that breaks before its own quit() would otherwise wait forever, and then leave with exit code 0.
+run() {
+	local verdict=$1 log=$BUILD/logs/test.log
+	shift
+	"$GODOT" --headless --path "$GAME" "$@" 2>&1 | tee "$log"
+	grep -Eq "$verdict" "$log" || die "The tests failed or did not finish."
+}
+
+say "Testing the rules"
+run '^[1-9][0-9]* passed, 0 failed' --quit-after 20000 -s tests/run_tests.gd ${1:+-- "$1"}
+[ $# -eq 0 ] || exit 0
+
+say "Testing quick and awkward fingers"
+run '^drills: [1-9][0-9]* passed, 0 failed' --quit-after 60000 --fixed-fps 60 res://tests/ui_drills.tscn -- --no-save
+
+say "Playing"
+run '^ui bot: ok' --quit-after 200000 --fixed-fps 60 res://tests/ui_bot.tscn -- --no-save --runs=4 --easy
+run '^ui bot: ok' --quit-after 200000 --fixed-fps 60 res://tests/ui_bot.tscn -- --no-save --runs=2 --easy --wide --pad

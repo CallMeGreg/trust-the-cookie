@@ -29,6 +29,12 @@ func _ready() -> void:
 		_resume()
 
 
+## Every move is saved when it is made. This is for what is no move: the words of a winning slip.
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and run != null:
+		_save()
+
+
 static func _map_pad(action: String, button: JoyButton) -> void:
 	var e := InputEventJoypadButton.new()
 	e.button_index = button
@@ -49,6 +55,13 @@ func start(next: RunController) -> void:
 	_attach(next)
 	profile.note_fortunes(run.s.seen)
 	_save()
+
+
+## Gives up the run in progress, if there is one, to make room for another.
+func abandon() -> void:
+	if has_run():
+		run.give_up()
+	finish()
 
 
 ## Leaves a finished run. Its result was recorded when it ended.

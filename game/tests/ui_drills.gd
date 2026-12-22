@@ -1,0 +1,347 @@
+extends UiDriver
+## What quick, awkward and interrupted fingers must never break. Every drill starts from a staged situation, acts through
+## real input events and says what has to hold afterwards:
+##   godot --headless --fixed-fps 60 --path game res://tests/ui_drills.tscn -- --no-save [--only=turn]
+
+const Phase := RunState.Phase
+
+
+func _ready() -> void:
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.trim_prefix("--only=")
+	await open(PHONE)
+	var passed := 0
+	var failed := 0
+	for method in get_method_list():
+		var name_: String = method.name
+		if not name_.begins_with("drill_") or (only != "" and not name_.contains(only)):
+			continue
+		problems.clear()
+		watch.seen.clear()
+		(view as SubViewport).size = PHONE
+		touch = true
+		App.settings.values.speed = Settings.Speed.NORMAL
+		await call(name_)
+		problems.append_array(watch.seen)
+		if problems.is_empty():
+			passed += 1
+			print("  ok    ", name_)
+		else:
+			failed += 1
+			print("  FAIL  ", name_)
+			for p in problems:
+				print("        ", p)
+	print("drills: %d passed, %d failed" % [passed, failed])
+	close(0 if failed == 0 and passed > 0 else 1)
+
+
+func _stage(scene: String) -> void:
+	main.close_sheet(true)
+	await Staging.stage(scene, main)
+	await _settle()
+
+
+## Long enough for any animation and any guard against double taps to be over.
+func _settle() -> void:
+	await frames(50)
+
+
+func _double_tap(at: Vector2, gap := 6) -> void:
+	await tap(at)
+	await frames(gap)
+	await tap(at)
+	await frames(2)
+
+
+func _expect(holds: bool, otherwise: String) -> void:
+	if not holds:
+		problems.append(otherwise)
+
+
+func _moves() -> int:
+	return App.run.s.commands.size()
+
+
+# --- Double taps ------------------------------------------------------------------------------------------------------
+
+func drill_double_tap_leaving_the_bag() -> void:
+	await _stage("table_boxing")
+	main.open_sheet(BagSheet.new())
+	await _settle()
+	var before := _moves()
+	await _double_tap(center(button("Back to the table")))
+	await _settle()
+	_expect(main.sheet == null, "the bag is still open")
+	_expect(_moves() == before and App.run.s.phase == Phase.BOXING, "the second tap answered the question about the box")
+
+
+func drill_double_tap_leaving_a_fortune() -> void:
+	await _stage("shop")
+	main.screen._tap_fortune(0)
+	await _settle()
+	var before := _moves()
+	await _double_tap(center(button("Close")))
+	await _settle()
+	_expect(main.screen_name == "shop" and _moves() == before, "the second tap started the next day")
+
+
+func drill_double_tap_keeping_what_i_have() -> void:
+	await _stage("slips")
+	App.run.s.fortunes.append(Content.Fortune.C13)
+	App.run.s.ages.append(1)
+	main.screen._take()
+	await _settle()
+	var keep := button("Keep what I have").get_global_rect()
+	await _double_tap(Vector2(keep.position.x + 30.0, keep.get_center().y))
+	await _settle()
+	_expect(App.run.s.phase == Phase.SLIPS, "the second tap left all three slips")
+
+
+func drill_double_tap_on_back() -> void:
+	await _stage("settings")
+	main.show_screen("credits")
+	await _settle()
+	await _double_tap(center(main.screen._bar._back))
+	await _settle()
+	_expect(main.screen_name == "settings", "went back twice, to " + main.screen_name)
+
+
+func drill_slow_double_tap_in_fast_mode() -> void:
+	App.settings.values.speed = Settings.Speed.FAST
+	await _stage("lucky_break")
+	await _double_tap(center(button("Take the check")), 13)
+	await _settle()
+	_expect(main.screen_name == "check", "the check was skipped, now on " + main.screen_name)
+
+
+func drill_quick_taps_in_different_places_all_count() -> void:
+	await _stage("table")
+	main.open_sheet(BagSheet.new())
+	await _settle()
+	var card := center(main.screen._plate().cards[0])
+	await tap(center(button("Back to the table")))
+	await frames(3)
+	await tap(card)
+	await frames(3)
+	_expect(Taps._at.distance_to(card) < 1.0, "taps are measured in %s, not in layout units" % Taps._at)
+	_expect(main.sheet == null and main.screen.picked == 0, "the tap on a cookie right after closing the bag was lost")
+	var before := App.run.s.cracks
+	await tap(center(button("Crack")))
+	await frames(3)
+	_expect(App.run.s.cracks == before + 1, "the tap on Crack right after picking was lost")
+	await _settle()
+	await _double_tap(center(main.screen._plate().cards[2]))
+	_expect(App.run.s.cracks == before + 2, "a double tap on a cookie did not crack it")
+
+
+# --- Taps beside a sheet ----------------------------------------------------------------------------------------------
+
+func drill_tap_beside_a_sheet() -> void:
+	await _stage("table")
+	main.open_sheet(PauseSheet.new())
+	await _settle()
+	await tap(center(main.screen._pause))
+	await _settle()
+	_expect(main.sheet == null, "tapping the pause icon behind the menu opened the menu again")
+	turn()
+	await _settle()
+	main.open_sheet(BagSheet.new())
+	await _settle()
+	var before := _moves()
+	await tap(center(main.screen._send))
+	await _settle()
+	_expect(main.sheet == null and _moves() == before, "closing the bag sent the plate back")
+
+
+# --- Turning the device -----------------------------------------------------------------------------------------------
+
+func drill_turning_keeps_the_choice() -> void:
+	# scene, how to choose, what must still be true
+	var cases := [
+		["ticket", func() -> void: main.screen._choose(2), func() -> bool: return main.screen._chosen == 2],
+		["first_fortune", func() -> void: main.screen._choose(1), func() -> bool: return main.screen._chosen == 1 and not main.screen._go.disabled],
+		["order", func() -> void: _order_a_swap(), func() -> bool: return main.screen._kind == 3 and main.screen._a == 9 and main.screen._b == 21],
+		["shop", func() -> void: main.screen._tap(3, 1), func() -> bool: return main.screen._kind == 3 and main.screen._index == 1],
+		["slips_sealed", func() -> void: _open_and_choose(), func() -> bool: return main.screen._cookie.is_broken and main.screen._chosen == 1 and main.screen._slips[1].visible],
+		["table", func() -> void: main.screen._pick(2), func() -> bool: return main.screen.picked == 2],
+		["table", func() -> void: _aim_a_charm(), func() -> bool: return main.screen._charm_panel != null and main.screen._charm_panel.slot == 2],
+	]
+	for c: Array in cases:
+		await _stage(c[0])
+		c[1].call()
+		await _settle()
+		_expect(c[2].call(), "%s: the drill itself did not choose anything" % c[0])
+		for way: String in ["to landscape", "back to portrait"]:
+			turn()
+			await _settle()
+			_expect(c[2].call(), "%s: turning %s lost the choice" % [c[0], way])
+
+
+func _order_a_swap() -> void:
+	main.screen._switch(Content.Order.SUBSTITUTION)
+	main.screen._choose(9)
+	main.screen._choose(21)
+
+
+func _open_and_choose() -> void:
+	main.screen._cookie.snap()
+	Juice.finish_all()
+	main.screen._choose(1)
+
+
+func _aim_a_charm() -> void:
+	main.screen._use_charm(1)
+	main.screen._charm_panel.aim(2)
+
+
+func drill_turning_with_a_sheet_open() -> void:
+	await _stage("shop")
+	App.run.s.fortunes.append(Content.Fortune.C13)
+	App.run.s.ages.append(1)
+	App.run.s.cash = 20
+	main.screen._tap(2, 0)
+	main.screen._first()
+	await _settle()
+	turn()
+	await _settle()
+	_expect(main.sheet is ReplaceSheet, "turning closed the sheet")
+	if main.sheet is ReplaceSheet:
+		main.sheet._choose(1)
+		await _settle()
+		var before := _moves()
+		await tap(center(button("Replace")))
+		await _settle()
+		_expect(_moves() == before + 1 and App.run.s.fortunes[1] == Content.Fortune.R05, "the choice went to the screen that is gone")
+
+
+# --- Interruptions ----------------------------------------------------------------------------------------------------
+
+func drill_settings_keep_an_opened_cookie() -> void:
+	await _stage("slips_sealed")
+	_open_and_choose()
+	main.open_sheet(PauseSheet.new())
+	await _settle()
+	await tap(center(button("Settings")))
+	await _settle()
+	_expect(main.screen_name == "settings", "the drill did not reach the settings")
+	await tap(center(main.screen._bar._back))
+	await _settle()
+	_expect(main.screen_name == "slips" and main.screen._cookie.is_broken and main.screen._chosen == 1, "the cookie is whole again")
+
+
+func drill_a_half_written_slip_survives_a_restart() -> void:
+	await _stage("won")
+	main.screen._edit.grab_focus()
+	for letter in "Hi":
+		var e := InputEventKey.new()
+		e.unicode = letter.unicode_at(0)
+		e.pressed = true
+		view.push_input(e)
+	await frames(2)
+	_expect(main.screen._edit.text == "Hi", "the drill could not type")
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(App.run.s.to_dict()))
+	if "draft" in main.screen:
+		main.screen.draft = ""  # what is left of a static variable after a restart
+	App.run = RunController.new(RunState.from_dict(saved))
+	main._swap("won", false)
+	await _settle()
+	_expect(main.screen._edit.text == "Hi", "the slip is blank again")
+
+
+func drill_giving_up_and_starting_over() -> void:
+	await _stage("table")
+	main.open_sheet(PauseSheet.new())
+	await _settle()
+	await tap(center(button("Give up this run")))
+	await _settle()
+	turn()
+	await _settle()
+	await tap(center(button("Give up")))
+	await _settle()
+	_expect(main.screen_name == "over" and App.run.s.gave_up, "giving up led to " + main.screen_name)
+	await _stage("title")
+	await tap(center(button("New run")))
+	await _settle()
+	await tap(center(button("Start over")))
+	await _settle()
+	_expect(main.screen_name == "ticket" and App.run == null, "starting over led to " + main.screen_name)
+
+
+# --- Mouse and keyboard -----------------------------------------------------------------------------------------------
+
+func drill_enter_after_clicking_send_back() -> void:
+	touch = false
+	await _stage("table")
+	for state: String in ["after a double click", "after clicking it greyed out"]:
+		if state.contains("greyed"):
+			App.run.s.send_backs = 0
+			main.screen._sync_tray()
+			await _settle()
+		await _double_tap(center(main.screen._send))
+		await _settle()
+		await tap(center(main.screen._plate().cards[0]))
+		await _settle()
+		var left := App.run.s.send_backs
+		var cracked := App.run.s.cracks
+		await press_key(KEY_ENTER)
+		await _settle()
+		_expect(App.run.s.send_backs == left, "Enter sent another plate back " + state)
+		_expect(App.run.s.cracks == cracked + 1, "Enter did not crack the cookie " + state)
+
+
+# --- Scoring at normal speed ------------------------------------------------------------------------------------------
+
+func drill_skipping_the_sum() -> void:
+	await _stage("table_last")
+	main.screen._pick(0)
+	await _settle()
+	await tap(center(button("Crack")))
+	await frames(30)
+	var view_: ScoreView = main.screen._score
+	_expect(view_ != null and view_._playing, "the sum is not being told")
+	await tap(main.units / 2.0)
+	await frames(2)
+	_expect(not view_._playing and view_._total.text == Style.number(App.run.last_result.luck), "a tap did not finish the sum")
+	_expect(App.run.s.phase == Phase.SCORED and main.screen._score == view_, "the same tap also moved on")
+	await _settle()
+	await tap(center(view_._fast))
+	await _settle()
+	_expect(App.settings.fast() and main.screen._score == view_, "the fast button did not just change the speed")
+	App.settings.values.speed = Settings.Speed.NORMAL
+
+
+# --- Reading ----------------------------------------------------------------------------------------------------------
+
+func drill_every_fortune_can_be_read() -> void:
+	var all := range(Content.fortunes.size())
+	for text in 3:
+		App.settings.values.text_size = text
+		for way: String in ["upright", "sideways"]:
+			for scene: String in ["shop", "table", "slips"]:
+				for first in range(0, all.size(), 5):
+					await Staging.stage(scene, main)
+					var s := App.run.s
+					s.fortunes.assign(all.slice(first, first + 5))
+					s.ages.assign(s.fortunes.map(func(_f: int) -> int: return 1))
+					s.slips.assign(all.slice(first, first + 3))
+					App.run._env = null
+					main._swap(scene, false)
+					if scene == "slips":
+						_open_and_choose()
+					await frames(3)
+					_look("%s %s, text size %d" % [scene, way, text])
+				if scene == "shop":
+					for f: int in all:
+						main.screen._slip.show_slip(f, 7, false, true)
+						_look("open slip %s, text size %d" % [way, text])
+			turn()
+			await frames(3)
+	App.settings.values.text_size = 0
+
+
+func _look(where: String) -> void:
+	for p in layout_problems():
+		if not problems.has(where + ": " + p):
+			problems.append(where + ": " + p)

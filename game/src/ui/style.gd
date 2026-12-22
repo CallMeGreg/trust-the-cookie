@@ -126,6 +126,30 @@ static func fit_size(text: String, face: Face, box: Vector2, largest: int, small
 	return smallest
 
 
+## Puts a wrapping label where its name stays readable: on one line, or on two if one would get too small. Returns the height.
+static func fit_name(l: Label, face: Face, at: Vector2, width: float, largest: float) -> float:
+	var one_line := px(largest) * 1.3
+	var s := px(largest)
+	while s > px(maxf(largest * 0.78, 11.0)) and font(face).get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > width - 1.5:
+		s -= 1
+	var tall := one_line
+	if font(face).get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > width - 1.5:
+		tall = one_line * 1.6
+		s = fit_size(l.text, face, Vector2(width, tall), s, 8, -3.0)
+	l.add_theme_constant_override("line_spacing", -3)
+	l.add_theme_font_size_override("font_size", s)
+	_seat(l, Rect2(at, Vector2(width, tall)), text_height(l, width, s))
+	return tall
+
+
+## Centers wrapped text in a box. Label can't: it stays as tall as its text was at an earlier, narrower width, and centering
+## within that height would push the words out of the box.
+static func _seat(l: Label, box: Rect2, words: float) -> void:
+	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	l.position = box.position + Vector2(0, maxf((box.size.y - words) / 2.0, 0.0))
+	l.size = Vector2(box.size.x, words)
+
+
 static func image(tex: Texture2D, tint := Color.WHITE) -> TextureRect:
 	var t := TextureRect.new()
 	t.texture = tex
@@ -149,20 +173,23 @@ static func box(fill: Color, line := Color.TRANSPARENT, width := 1.0, radius := 
 
 ## Places a paragraph and shrinks its text until it fits. The box is passed in because a wrapped label's own size never
 ## gets smaller than its text.
-static func fit_paragraph(l: Label, box: Rect2, largest: float, smallest: int, spacing := 0.0) -> void:
+static func fit_paragraph(l: Label, box: Rect2, largest: float, smallest: int, centered := false) -> void:
 	for s in range(px(largest), smallest - 1, -1):
-		if text_height(l, box.size.x, s, spacing) <= box.size.y or s == smallest:
+		if text_height(l, box.size.x, s) <= box.size.y or s == smallest:
 			l.add_theme_font_size_override("font_size", s)
+			if centered:
+				_seat(l, box, text_height(l, box.size.x, s))
+				return
 			break
 	l.position = box.position
 	l.size = box.size
 
 
 ## How tall a label's text gets when wrapped to a width.
-static func text_height(l: Label, width: float, size: int, spacing := 0.0) -> float:
+static func text_height(l: Label, width: float, size: int) -> float:
 	var face: Font = l.get_theme_font("font")
 	var tall := face.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, width - 1.5, size).y
-	return tall + spacing * (roundi(tall / face.get_height(size)) - 1)
+	return tall + l.get_theme_constant("line_spacing") * (roundi(tall / face.get_height(size)) - 1)
 
 
 ## Thin and quiet, so a list reads as paper on the table and not as a window.

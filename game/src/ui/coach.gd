@@ -11,7 +11,7 @@ static func table_note(run: RunController, picked: int) -> Dictionary:
 		return _first_meal(run, picked)
 	if s.day == 2 and s.meal_index == 0:
 		if s.phase == RunState.Phase.BOXING:
-			return {} if picked >= 0 else _note("Box one for later.", "It waits for you. Later plates can use it as if it were on the plate.")
+			return {} if picked >= 0 or s.meal.size() > 1 else _note("Box one for later.", "It waits for you. Later plates can use it as if it were on the plate.")
 		if s.meal.is_empty() and s.plates == 1 and picked < 0 and s.box == s.box_before:
 			var hits := s.plate.filter(func(c: int) -> bool: return run.env().is_hit(c)).map(func(c: int) -> int: return Cookie.num(c))
 			if hits.size() >= 2:
@@ -59,7 +59,8 @@ static func _two_futures(run: RunController) -> Dictionary:
 	for w: Array in ways.slice(0, 2):
 		var r: ScoreResult = w[1]
 		var lifted := r.pattern_lines.any(func(l: Array) -> bool: return l[2] == Lesson.FORTUNE)
-		parts.append("%d makes a %s%s and heats %s." % [w[0], Content.patterns[r.pattern_id].name, ", lifted by your fortune," if lifted else "", _count_words(r.distinct)])
+		var what := "no pattern" if r.pattern_id == Content.Pattern.LOOSE else "a " + Content.patterns[r.pattern_id].name
+		parts.append("%d makes %s%s and heats %s." % [w[0], what, ", lifted by your fortune," if lifted else "", _count_words(r.distinct)])
 	return _note("Both clear the day.", " ".join(parts) + " What wins gets stronger, so pick the one you want more of.", 5)
 
 

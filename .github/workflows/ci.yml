@@ -31,7 +31,7 @@ jobs:
       - run: go test ./...
 
   game:
-    name: Game rules
+    name: Game
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

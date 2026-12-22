@@ -8,7 +8,7 @@ var sub: Label
 var glyph: TextureRect
 var quiet := false  # the crack makes its own sound
 var _look: Look
-var _deaf := false
+var _turned_at := -1.0  # when it last became something else
 
 
 func _init(text_: String, look := Look.DARK, sub_ := "", icon_ := "") -> void:
@@ -49,7 +49,6 @@ func _init(text_: String, look := Look.DARK, sub_ := "", icon_ := "") -> void:
 			paint.call("disabled", Color.TRANSPARENT, Color.TRANSPARENT)
 	add_theme_stylebox_override("focus", focus_ring())
 	button_down.connect(_on_down)
-	pressed.connect(func() -> void: GameButton.drop_click_focus(self))
 	button_up.connect(func() -> void: Juice.pop(self, 0.02, 0.18))
 	resized.connect(_place)
 
@@ -61,28 +60,15 @@ static func focus_ring() -> StyleBoxFlat:
 	return f
 
 
-## A button that was clicked keeps focus invisibly, and the next Enter would press it again.
-static func drop_click_focus(c: Control) -> void:
-	if c.is_inside_tree() and c.has_focus() and not c.has_focus(true):
-		c.release_focus()
-
-
-## Ignores presses for a moment, so a double tap never presses what the button has just turned into.
-func rest(seconds := 0.3) -> void:
-	if not is_inside_tree():
-		return
-	_deaf = true
-	get_tree().create_timer(seconds).timeout.connect(func() -> void: _deaf = false)
-
-
+## A double tap must not press what the button has just turned into.
 func _gui_input(event: InputEvent) -> void:
-	if _deaf and event.is_pressed():
+	if event.is_pressed() and Taps.again and Taps.just(_turned_at):
 		accept_event()
 
 
 func set_text_pair(text_: String, sub_ := "") -> void:
 	if text_ != title.text or sub_ != sub.text:
-		rest()
+		_turned_at = Taps.now
 	title.text = text_
 	sub.text = sub_
 	accessibility_name = text_ if sub_ == "" else text_ + ", " + sub_
@@ -105,7 +91,9 @@ func highlight(on: bool) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_DRAW:
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		_turned_at = Taps.now
+	elif what == NOTIFICATION_DRAW:
 		title.modulate.a = 0.42 if disabled else 1.0
 		sub.modulate.a = title.modulate.a
 		if glyph:
@@ -118,7 +106,7 @@ func _place() -> void:
 	if glyph:
 		glyph.size = Vector2.ONE * minf(24.0, size.y * 0.42)
 		if size.y < 60.0:
-			var w := Draw.width(title.text, Style.px(16), Style.Face.BOLD) + glyph.size.x + 8.0
+			var w := glyph.size.x + (Draw.width(title.text, Style.px(16), Style.Face.BOLD) + 8.0 if title.text != "" else 0.0)
 			glyph.position = Vector2(maxf((size.x - w) / 2.0, 10.0), (size.y - glyph.size.y) / 2.0)
 			left = glyph.position.x + glyph.size.x + 8.0
 			title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -161,7 +149,6 @@ class Glyph:
 		accessibility_name = label_
 		tooltip_text = label_
 		custom_minimum_size = Vector2(50, 50)  # 44 points even on the smallest phone, where the layout is scaled down
-		pressed.connect(func() -> void: GameButton.drop_click_focus(self))
 		for state: String in ["normal", "hover", "pressed", "disabled"]:
 			add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		add_theme_stylebox_override("focus", GameButton.focus_ring())

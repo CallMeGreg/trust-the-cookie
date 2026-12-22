@@ -8,7 +8,6 @@ var _text := Style.paragraph("", 14.5, Style.Face.SANS, Style.CREAM)
 var delay := 0.0  # words about a new plate wait until it has arrived
 var _shown := ""
 var _room := Rect2()
-var _hug := false
 
 
 func _init() -> void:
@@ -37,20 +36,16 @@ func show_note(note: Dictionary) -> void:
 	_fill()
 
 
-## The space it may use. With `hug` it takes only the height of its text and leaves the rest of the table bare.
-func settle_in(room: Rect2, hug: bool) -> void:
+## The space it may use. It takes only the height of its text and leaves the rest of the table bare.
+func settle_in(room: Rect2) -> void:
 	_room = room
-	_hug = hug
 	_fill()
 
 
 func _fill() -> void:
-	var tall := _room.size.y
-	if _hug:
-		var words := Style.text_height(_text, _room.size.x - 28, Style.px(14.5), 1.0)
-		tall = minf(tall, 11 + _title.get_line_height() + words + 13)
+	var words := Style.text_height(_text, _room.size.x - 28, Style.px(14.5))
 	position = _room.position
-	size = Vector2(_room.size.x, tall)
+	size = Vector2(_room.size.x, minf(_room.size.y, 11 + _title.get_line_height() + words + 13))
 	_place()
 
 
@@ -60,7 +55,7 @@ func _place() -> void:
 	_title.size = Vector2(size.x - 28, line)
 	_step.position = _title.position
 	_step.size = _title.size
-	Style.fit_paragraph(_text, Rect2(14, 11 + line, size.x - 28, maxf(size.y - line - 18, 0)), 14.5, 10, 1.0)
+	Style.fit_paragraph(_text, Rect2(14, 11 + line, size.x - 28, maxf(size.y - line - 18, 0)), 14.5, 10)
 	queue_redraw()
 
 

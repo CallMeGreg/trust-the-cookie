@@ -27,10 +27,12 @@ func setup(run_: RunController, index_: int) -> void:
 	_def = Content.charms[run.s.charms[index]]
 	mouse_filter = MOUSE_FILTER_STOP
 	_art.texture = Style.texture("sprites/charm_%s.png" % _def.key)
-	_title = Style.label(_def.name, 16, Style.Face.BLACK)
+	_title = Style.fitted(_def.name, 16, 12, Style.Face.BLACK)
 	_text = Style.paragraph(_def.effect, 14, Style.Face.SANS, Style.CREAM_SOFT)
 	_use = GameButton.new("Use it", GameButton.Look.PRIMARY)
 	_cancel = GameButton.new("Cancel", GameButton.Look.DARK)
+	for b: GameButton in [_use, _cancel]:
+		b.custom_minimum_size.y = 44
 	for c: Control in [_back, _art, _title, _text, _use, _cancel]:
 		add_child(c)
 	_use.pressed.connect(_confirm)
@@ -41,10 +43,16 @@ func setup(run_: RunController, index_: int) -> void:
 func aim(target: int) -> void:
 	if not _def.targets_cookie or run.option(target) == Cookie.NONE:
 		return
-	slot = target
-	value = -1
 	Haptics.tap(Haptics.Tap.SELECT)
 	Sfx.play("select")
+	show_aim(target, -1)
+
+
+func show_aim(target: int, value_: int) -> void:
+	if target == -1:
+		return
+	slot = target
+	value = value_
 	aimed.emit(slot)
 	for b in _choices:
 		b.queue_free()
@@ -67,7 +75,6 @@ func aim(target: int) -> void:
 				if t != Cookie.tag(c):
 					_add_choice("", t, "", "tag_%d" % t)
 	_refresh()
-	_place()
 
 
 ## 1 to 4 or left/right aim, up/down change the value, accept confirms.
@@ -106,6 +113,7 @@ func _add_choice(text: String, v: int, sub := "", icon := "") -> void:
 	b.pressed.connect(func() -> void:
 		value = v
 		_refresh())
+	b.custom_minimum_size.y = 44
 	b.set_meta("value", v)
 	_choices.append(b)
 	add_child(b)
@@ -151,6 +159,7 @@ func _refresh() -> void:
 	for b in _choices:
 		b.highlight(b.get_meta("value") == value)
 	_use.set_text_pair("Use the " + _def.name.get_slice(" ", _def.name.get_slice_count(" ") - 1).to_lower() if _def.id != Content.Charm.CLOVER else "Use the clover")
+	_place()
 
 
 func _confirm() -> void:
@@ -167,23 +176,23 @@ func arrange(r: Rect2) -> void:
 func _place() -> void:
 	_back.size = size
 	var pad := 12.0
-	var art := 46.0
+	var roomy := size.y > 175.0
+	var art := 46.0 if roomy else 38.0
 	_art.position = Vector2(pad, pad)
 	_art.size = Vector2(art, art)
 	_title.position = Vector2(pad * 2.0 + art, pad - 2.0)
-	_title.size = Vector2(size.x - pad * 3.0 - art, 22)
-	_text.position = Vector2(pad * 2.0 + art, pad + 21.0)
-	_text.size = Vector2(size.x - pad * 3.0 - art, 40)
-	var bh := 48.0
+	_title.size = Vector2(size.x - pad * 3.0 - art, 24)
+	var bh := 48.0 if roomy else 46.0
 	var by := size.y - pad - bh
+	var h := bh - 2.0
+	var top := by - 8.0 - (h if not _choices.is_empty() else 0.0)
+	Style.fit_paragraph(_text, Rect2(pad * 2.0 + art, pad + 21.0, size.x - pad * 3.0 - art, top - pad - 23.0), 14, 10)
 	_cancel.position = Vector2(pad, by)
 	_cancel.size = Vector2((size.x - pad * 3.0) * 0.36, bh)
 	_use.position = Vector2(pad * 2.0 + _cancel.size.x, by)
 	_use.size = Vector2((size.x - pad * 3.0) * 0.64, bh)
 	if _choices.is_empty():
 		return
-	var top := pad + art + 6.0
-	var h := maxf(by - top - 8.0, 40.0)
 	var gap := 8.0
 	var w := minf((size.x - pad * 2.0 - gap * (_choices.size() - 1)) / _choices.size(), 96.0)
 	var x := (size.x - (w * _choices.size() + gap * (_choices.size() - 1))) / 2.0

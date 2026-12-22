@@ -93,6 +93,7 @@ func slip_rect() -> Rect2:
 ## A cookie flies in from the plate, hangs over the open box and drops. `from` is where it was, in global space.
 func receive(from: Rect2) -> void:
 	if Juice.calm():
+		_landed()
 		return
 	_awaited = true
 	_inside.visible = false
@@ -122,12 +123,16 @@ func receive(from: Rect2) -> void:
 		_inside.offset_transform_position = above)
 	t.tween_property(_inside, "offset_transform_position", Vector2.ZERO, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	t.tween_callback(func() -> void:
-		Sfx.play("box_drop")
-		Sfx.play("box_close", -5.0, 1.0, 0.12)
-		Haptics.tap(Haptics.Tap.SOFT)
+		_landed()
 		for part: Control in [_slip, _lucky, _luck]:
 			part.modulate.a = 1.0
 		Juice.pop(self, 0.07, 0.26))
+
+
+func _landed() -> void:
+	Sfx.play("box_drop")
+	Sfx.play("box_close", -5.0, 1.0, 0.12)
+	Haptics.tap(Haptics.Tap.SOFT)
 
 
 func break_open(crumbs: Crumbs, on_snap: Callable) -> void:

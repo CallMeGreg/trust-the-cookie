@@ -37,6 +37,7 @@ var _charm_panel: CharmPanel
 var _score: ScoreView
 var _peek := Control.new()
 var _notice := ""  # said once, on the next plate
+var _words_since := -1.0  # when the line of advice took the place of the buttons
 # landscape only
 var _fortune_title := Style.label("Fortunes", 13, Style.Face.BOLD, Style.CREAM_SOFT)
 var _meal_tabs := MealTabs.new()
@@ -116,6 +117,22 @@ func enter() -> void:
 		App.playtest.plate_shown()
 
 
+func keep() -> Dictionary:
+	if _charm_panel:
+		return {"charm": _charm_panel.index, "slot": _charm_panel.slot, "value": _charm_panel.value}
+	return {"picked": picked}
+
+
+func restore(kept: Dictionary) -> void:
+	if kept.has("charm"):
+		_open_charm(kept.charm)
+		_charm_panel.show_aim(kept.slot, kept.value)
+	elif kept.picked != -1 and not _score:
+		picked = kept.picked
+		_show_pick()
+		_refresh(false)
+
+
 func back() -> void:
 	if mode == Mode.CHARM:
 		_close_charm()
@@ -146,14 +163,16 @@ var _action_area := Rect2()
 
 ## The charm panel leaves the box in view: the cookie inside it can be changed too.
 func _charm_area() -> Rect2:
-	if wide:
-		return _action_area.grow_individual(0, 30, 0, 0)
-	var r := _tray_area.merge(_action_area)
-	if Lesson.box_open(s):
-		var taken := _box.size.x + 8.0
-		r.size.x -= taken
-		if not App.settings.values.left_handed:
-			r.position.x += taken
+	var r := _tray_area.grow_individual(0, 40, 0, -4) if wide else _tray_area.merge(_action_area)
+	return _beside_box(r) if Lesson.box_open(s) else r
+
+
+## What the box leaves free of a rectangle.
+func _beside_box(r: Rect2) -> Rect2:
+	var taken := _box.size.x + (16.0 if wide else 8.0)
+	r.size.x -= taken
+	if not App.settings.values.left_handed:
+		r.position.x += taken
 	return r
 
 
@@ -253,7 +272,7 @@ func _arrange_wide() -> void:
 		put(p, cx + cw * 0.04, plate_top + free * 0.5, cw * 0.92, plate_h)
 	put(_peek, cx, plate_top - 6.0, cw, 22.0)
 	_place_tray(_tray_area)
-	_action_area = Rect2(cx + 160.0, _tray_area.position.y + 4.0, cw - 320.0, _tray_area.size.y - 8.0)
+	_action_area = Rect2(cx + (140.0 if App.settings.values.left_handed else 156.0), _tray_area.position.y + 4.0, cw - 296.0, _tray_area.size.y - 8.0)
 	_place_action(_action_area)
 	# right: status
 	_place_header(rx, top, right_w, 34.0)
@@ -287,7 +306,7 @@ func _place_header(x: float, y: float, w: float, h: float) -> void:
 
 func _place_tray(r: Rect2) -> void:
 	var box_w := 108.0 if not wide else 144.0
-	var send_w := 104.0 if not wide else 144.0
+	var send_w := 104.0 if not wide else 128.0
 	var left: bool = App.settings.values.left_handed
 	var bx := r.position.x if not left else r.end.x - box_w
 	var sx := r.end.x - send_w if not left else r.position.x
@@ -302,26 +321,33 @@ func _place_tray(r: Rect2) -> void:
 
 
 func _place_action(r: Rect2) -> void:
+	if wide and not _send.visible:
+		r = r.grow_side(SIDE_LEFT if App.settings.values.left_handed else SIDE_RIGHT, 140.0)
 	var button_h := 50.0 if not wide else 54.0
 	var hint_h := r.size.y - button_h - 4.0
 	if _buttons_shown():
 		put(_whisper, r.position.x + 6.0, r.position.y, r.size.x - 12.0, hint_h)
-		var split := 0.66 if _crack.visible and _other.visible else (1.0 if _crack.visible else 0.0)
+		var split := (0.6 if wide else 0.66) if _crack.visible and _other.visible else (1.0 if _crack.visible else 0.0)
 		put(_crack, r.position.x, r.end.y - button_h, r.size.x * split - (6.0 if split < 1.0 else 0.0), button_h)
 		put(_other, r.position.x + r.size.x * split, r.end.y - button_h, r.size.x * (1.0 - split), button_h)
 	else:
 		put(_whisper, r.position.x + 14.0, r.position.y + 2.0, r.size.x - 28.0, r.size.y - 4.0)
 	put_rect(_whisper_back, r.grow_individual(0, -1, 0, -1))
-	_whisper_back.visible = not _buttons_shown() and _whisper.visible
+	var words := not _buttons_shown() and _whisper.visible
+	if words and not _whisper_back.visible:
+		_words_since = Taps.now
+	_whisper_back.visible = words
 	_whisper_back.mouse_filter = MOUSE_FILTER_STOP if run.is_last_cookie() else MOUSE_FILTER_IGNORE
-	var tray_open := Lesson.box_open(s) or wide
-	var note := r if tray_open else Rect2(r.position.x, _tray_area.position.y, r.size.x, r.end.y - _tray_area.position.y)
+	var note := r
+	if not Lesson.box_open(s):
+		note = _tray_area.merge(r)  # nothing else is there yet
+	elif _buttons_shown() and not _send.visible and not wide:
+		note = _beside_box(_tray_area.merge(r))
+	if wide:
+		note = note.grow_side(SIDE_TOP, 10.0 * App.settings.text_scale())
 	if _buttons_shown():
 		note.size.y = maxf(r.end.y - button_h - 8.0 - note.position.y, 0.0)
-	if wide:
-		var across := r if Lesson.box_open(s) else _tray_area  # nothing sits beside it until the box opens
-		note = Rect2(across.position.x, r.position.y - 6.0, across.size.x, r.size.y - (button_h + 6.0 if _buttons_shown() else -6.0))
-	_coach.settle_in(note, not wide or not Lesson.box_open(s))
+	_coach.settle_in(note)
 
 
 func _buttons_shown() -> bool:
@@ -538,6 +564,8 @@ func _hint(cookie: int, shown: ScoreResult) -> String:
 
 ## The odds line opens the bag with the clearing cookies marked.
 func _on_whisper(event: InputEvent) -> void:
+	if Taps.again and Taps.just(_words_since):
+		return  # the second half of a double tap on the button that was here
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and run.is_last_cookie():
 		Haptics.tap(Haptics.Tap.LIGHT)
 		main.open_sheet(BagSheet.new())
@@ -917,10 +945,15 @@ func _use_charm(index: int) -> void:
 		Sfx.play("denied")
 		_whisper.say("Fate is sealed: no charms today.")
 		return
+	Sfx.play("select")
+	_open_charm(index)
+	Juice.arrive(_charm_panel, Vector2(0, 40), 0.0, 0.24)
+
+
+func _open_charm(index: int) -> void:
 	picked = -1
 	_show_pick()
 	mode = Mode.CHARM
-	Sfx.play("select")
 	_charm_panel = CharmPanel.new()
 	_charm_panel.changed.connect(_preview_charm)
 	_charm_panel.aimed.connect(_on_charm_aim)
@@ -933,7 +966,6 @@ func _use_charm(index: int) -> void:
 	for t in _charms:
 		t.visible = wide
 	_charm_panel.arrange(_charm_area())
-	Juice.arrive(_charm_panel, Vector2(0, 40), 0.0, 0.24)
 
 
 ## The factors show what the charm would do before it is spent.

@@ -7,6 +7,10 @@ const VOICES := 14
 const STEMS: PackedStringArray = ["table_keys", "table_bass", "table_drums", "table_vibes", "table_tension"]
 const SILENT := -80.0
 
+## For tests that run far faster than real time. The engine frees a player's old volume two frames after a change, and at
+## thousands of frames per second its audio thread may still be reading it, which crashes. At playing speed that cannot happen.
+var silent := false
+
 var _voices: Array[AudioStreamPlayer] = []
 var _next := 0
 var _streams := {}
@@ -74,6 +78,8 @@ func _set_bus(bus: String, level: float) -> void:
 
 
 func _stream(name: String, loop := false) -> AudioStream:
+	if silent:
+		return null
 	if not _streams.has(name):
 		var s: AudioStream = null
 		for extension: String in [".wav", ".ogg"]:
@@ -114,6 +120,10 @@ func hush(on: bool) -> void:
 	_hushed = on
 	if on:
 		_cue += 1
+
+
+func hushed() -> bool:
+	return _hushed
 
 
 ## One of several recordings, never pitched exactly the same twice.
@@ -158,7 +168,7 @@ func music(name: String) -> void:
 	if name == "":
 		return
 	var s: AudioStream = _table_stems() if name == "table" else _stream(name, name != "dawn")
-	if s == null:
+	if s == null or silent:
 		return
 	_music.stream = s
 	_music.volume_db = SILENT

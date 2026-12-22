@@ -2,35 +2,31 @@ class_name StillFrames
 extends Node
 ## iOS presents a surface on every refresh even when low-processor mode drew nothing, and it does not keep old contents. The
 ## screen then cycles through whatever the last two or three surfaces held, which flickers when an animation has just ended.
-## Drawing a few identical frames after the last real change leaves the same picture in all of them.
+## Drawing the last frame a few more times leaves the same picture in all of them.
 
-const EXTRA := 5
+const EXTRA := 3
 
-var _left := 30
-var _item := RID()
+var _left := 0
 
 
 func _ready() -> void:
-	_item = RenderingServer.canvas_item_create()
+	RenderingServer.frame_pre_draw.connect(_before_drawing)
+	_draw_on(30)
 
 
-func _process(_delta: float) -> void:
-	_probe.call_deferred(2)
+## The only moment that knows about every change, also those made by tweens at the very end of a frame.
+func _before_drawing() -> void:
+	if RenderingServer.has_changed():
+		_draw_on(maxi(_left, EXTRA))
+	else:
+		_draw_on(_left - 1)
 
 
-## Redraws are deferred calls themselves, so look only after the ones already queued have run.
-func _probe(again: int) -> void:
-	if again > 0:
-		_probe.call_deferred(again - 1)
-	elif RenderingServer.has_changed():
-		_left = maxi(_left, EXTRA)
-	elif _left > 0:
-		_left -= 1
-		RenderingServer.canvas_item_set_visible(_item, _left % 2 == 0)  # any command makes the engine draw this frame
+func _draw_on(count: int) -> void:
+	_left = maxi(count, 0)
+	OS.low_processor_usage_mode = _left == 0  # while this is off, every frame is drawn
 
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_SIZE_CHANGED]:
-		_left = 30
-	elif what == NOTIFICATION_PREDELETE and _item.is_valid():
-		RenderingServer.free_rid(_item)
+		_draw_on(30)

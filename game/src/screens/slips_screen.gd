@@ -76,26 +76,42 @@ func _reveal() -> void:
 	Juice.arrive(_keep, Vector2(0, 16), 0.45, 0.3)
 
 
+func keep() -> Dictionary:
+	return {"open": _cookie.is_broken, "chosen": _chosen}
+
+
+func restore(kept: Dictionary) -> void:
+	if kept.open:
+		_cookie.show_open()
+		_show_slips(true)
+		_mark(kept.chosen)
+		arrange()
+
+
+func _mark(i: int) -> void:
+	_chosen = i
+	for k in _slips.size():
+		_slips[k].ring = Style.GOLD if k == i else Color.TRANSPARENT
+		_slips[k].lift = 0.6 if k == i else 0.0
+	_refresh()
+
+
 func _choose(i: int) -> void:
 	Juice.finish_all()
 	if _chosen == i:
 		_take()
 		return
-	_chosen = i
+	_mark(i)
 	Haptics.tap(Haptics.Tap.SELECT)
 	Sfx.play("slip_land")
-	for k in _slips.size():
-		_slips[k].ring = Style.GOLD if k == i else Color.TRANSPARENT
-		_slips[k].lift = 0.6 if k == i else 0.0
 	Juice.pop(_slips[i], 0.025, 0.24)
-	_refresh()
 
 
 func _take() -> void:
 	if _chosen < 0:
 		return
 	if s.fortunes.size() >= Content.SLOTS:
-		main.open_sheet(ReplaceSheet.new(s.slips[_chosen], _install))
+		main.open_sheet(ReplaceSheet.new(s.slips[_chosen], main.reply("_install")))
 	else:
 		_install(-1)
 

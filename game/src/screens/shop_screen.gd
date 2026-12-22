@@ -152,6 +152,17 @@ func _refresh_buttons() -> void:
 	_go.set_text_pair(verb, sub)
 
 
+func keep() -> Dictionary:
+	return {"kind": _kind, "index": _index, "scroll": _scroll.scroll_vertical}
+
+
+func restore(kept: Dictionary) -> void:
+	_kind = kept.kind
+	_index = kept.index
+	_refresh_buttons()
+	scroll_to(_scroll, kept.scroll)
+
+
 func _price() -> int:
 	match _kind:
 		Item.SEALED: return run.price_cookie(_index)
@@ -184,7 +195,7 @@ func _first() -> void:
 				main.follow_run()
 		Item.SLIP:
 			if s.fortunes.size() >= Content.SLOTS:
-				main.open_sheet(ReplaceSheet.new(s.open_slip.fortune, _take_slip))
+				main.open_sheet(ReplaceSheet.new(s.open_slip.fortune, main.reply("_take_slip")))
 			else:
 				_take_slip(-1)
 		Item.CHARM:
@@ -238,12 +249,15 @@ func _tap_fortune(i: int) -> void:
 		return
 	var sheet := FortuneSheet.new(s.fortunes[i], i)
 	sheet.can_sell = true
-	sheet.on_sell = func() -> void:
-		run.sell(i)
-		Sfx.play("sell")
-		Haptics.tap(Haptics.Tap.MEDIUM)
-		_drop_pick()
+	sheet.on_sell = main.reply("_sell").bind(i)
 	main.open_sheet(sheet)
+
+
+func _sell(i: int) -> void:
+	run.sell(i)
+	Sfx.play("sell")
+	Haptics.tap(Haptics.Tap.MEDIUM)
+	_drop_pick()
 
 
 func _drop_fortune(at: Vector2, from: int) -> void:
@@ -372,7 +386,7 @@ func _arrange_wide() -> void:
 	y = 0.0
 	var rx := x + left + 30.0
 	var rw := w - left - 30.0
-	var fortunes_h := 106.0
+	var fortunes_h := 114.0
 	var fy := _page.custom_minimum_size.y - fortunes_h - 8.0
 	var room := fy - head - gap
 	var sealed := clampf(room * 0.6 - head, 150.0, 230.0)

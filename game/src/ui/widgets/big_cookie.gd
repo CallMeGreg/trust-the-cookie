@@ -119,13 +119,30 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
-func snap() -> void:
-	if is_broken:
-		return
+func _part() -> void:
 	is_broken = true
 	set_process(false)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	focus_mode = FOCUS_NONE
+	Juice.reset(_whole)
+	_whole.visible = false
+	_shadow.visible = false
+	_left.visible = true
+	_right.visible = true
+
+
+## As it lies there after it was cracked.
+func show_open() -> void:
+	_part()
+	_glow.modulate.a = 0.9
+	_slip.modulate.a = 1.0
+	_pose(1.0)
+
+
+func snap() -> void:
+	if is_broken:
+		return
+	_part()
 	Haptics.crack(true)
 	Haptics.tap(Haptics.Tap.HEAVY)
 	Sfx.play("big_crack")
@@ -133,11 +150,6 @@ func snap() -> void:
 		Sfx.play("wax_break", 0.0, 1.0, 0.04)
 	elif rarity == 2:
 		Sfx.play("foil_tear", 0.0, 1.0, 0.04)
-	Juice.reset(_whole)
-	_whole.visible = false
-	_shadow.visible = false
-	_left.visible = true
-	_right.visible = true
 	_crumbs.burst(size / 2.0, 16, 1.7, size.y * 0.42)
 	_embers.burn(size / 2.0, [10, 22, 44][rarity], Vector2(size.x * 0.7, size.y * 0.6))
 	var t := Juice.tween(self).set_parallel()

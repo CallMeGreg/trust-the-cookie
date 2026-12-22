@@ -37,17 +37,29 @@ func build() -> void:
 	_go.pressed.connect(_start)
 
 
+func keep() -> Dictionary:
+	return {"chosen": _chosen}
+
+
+func restore(kept: Dictionary) -> void:
+	_mark(kept.chosen)
+
+
+func _mark(i: int) -> void:
+	_chosen = i
+	_go.disabled = i < 0
+	for k in 3:
+		_slips[k].ring = Style.GOLD if k == i else Color.TRANSPARENT
+		_slips[k].lift = 0.6 if k == i else 0.0
+
+
 func _choose(i: int) -> void:
 	if _chosen == i:
 		_start()
 		return
-	_chosen = i
-	_go.disabled = false
+	_mark(i)
 	Haptics.tap(Haptics.Tap.SELECT)
 	Sfx.play("slip_land")
-	for k in 3:
-		_slips[k].ring = Style.GOLD if k == i else Color.TRANSPARENT
-		_slips[k].lift = 0.6 if k == i else 0.0
 	Juice.pop(_slips[i], 0.025, 0.24)
 
 

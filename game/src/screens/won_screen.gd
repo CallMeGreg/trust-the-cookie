@@ -3,8 +3,6 @@ extends Screen
 
 const WALL_INK := Color("3b190c")  # dark ink on the sunlit wall
 
-static var draft := ""  # survives a change of orientation or text size
-
 var s: RunState
 var _art: SceneArt
 var _title := Style.label("Your own\nfuture", 47, Style.Face.SERIF_BOLD, WALL_INK)
@@ -34,13 +32,13 @@ func build() -> void:
 	_edit.add_theme_color_override("font_placeholder_color", Color(Style.INK_SOFT, 0.45))
 	_edit.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 	_edit.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	_edit.text = draft
+	_edit.text = s.written  # still there after a turn, or after the app was closed
 	_edit.text_changed.connect(func(_t: String) -> void:
-		draft = _edit.text
+		s.written = _edit.text
 		Sfx.play("pen", -10.0, randf_range(0.95, 1.08))
 		_count.text = "%d / 60" % _edit.text.length())
 	_edit.text_submitted.connect(func(_t: String) -> void: _edit.release_focus())
-	_count.text = "%d / 60" % draft.length()
+	_count.text = "%d / 60" % _edit.text.length()
 	var hottest := s.hottest_number()
 	var box: GDScript = load("res://src/screens/dawn_screen.gd")
 	_facts = [box.FactBox.new("Best meal", Style.number(s.best_meal)), box.FactBox.new("Lucky Breaks", str(s.lucky_breaks)), box.FactBox.new("Hottest", "%d · Heat %d" % [hottest, s.heat[hottest]])]
@@ -124,7 +122,7 @@ func enter() -> void:
 
 func _done() -> void:
 	if _edit.text.strip_edges() == "":
-		main.open_sheet(ConfirmSheet.new("Leave it blank?", "This slip is yours to write, and it only comes once per win.", "Leave it blank", _leave, "Keep writing"))
+		main.open_sheet(ConfirmSheet.new("Leave it blank?", "This slip is yours to write, and it only comes once per win.", "Leave it blank", main.reply("_leave"), "Keep writing"))
 	else:
 		App.run.write_fortune(_edit.text)
 		Sfx.play("stamp")
@@ -132,6 +130,5 @@ func _done() -> void:
 
 
 func _leave() -> void:
-	draft = ""
 	App.finish()
 	main.show_screen("title")

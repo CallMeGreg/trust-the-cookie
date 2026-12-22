@@ -28,8 +28,8 @@ func build() -> void:
 	for c: Control in [_bar, _title, _seat_button, _seed_label, _seed_button, _curse, _take]:
 		add_child(c)
 	_bar.went_back.connect(back)
-	_seat_button.pressed.connect(func() -> void: main.open_sheet(SeatSheet.new(seat, _set_seat)))
-	_seed_button.pressed.connect(func() -> void: main.open_sheet(SeedSheet.new(seed_text, _set_seed)))
+	_seat_button.pressed.connect(func() -> void: main.open_sheet(SeatSheet.new(seat, main.reply("_set_seat"))))
+	_seed_button.pressed.connect(func() -> void: main.open_sheet(SeedSheet.new(seed_text, main.reply("_set_seed"))))
 	_take.pressed.connect(func() -> void:
 		TicketScreenChoice.shape = _chosen
 		TicketScreenChoice.seat = seat
@@ -47,6 +47,15 @@ func _refresh() -> void:
 	_seed_label.text = "Seed  %s" % seed_text
 	var c := Content.curses[_offer.curse]
 	_curse.say("Day 3 brings [b]%s[/b]: %s." % [c.name, c.brief])
+
+
+func keep() -> Dictionary:
+	return {"chosen": _chosen}
+
+
+func restore(kept: Dictionary) -> void:
+	_chosen = kept.chosen
+	_refresh()
 
 
 func _choose(i: int) -> void:
