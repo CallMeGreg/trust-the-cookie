@@ -18,6 +18,7 @@ them cursed.
   lucky numbers they hit.
 - Whatever wins the day gets stronger. Between days, the shop sells fortunes that change how you score.
 - Nothing is rolled after you decide. The bag, the odds and the result of every choice are there to see.
+- The first run teaches all of this at the table, one step at a time.
 
 ![The same table on a Mac, with fortunes on the left and patterns on the right](docs/screenshots/table-wide.jpg)
 
