@@ -1,6 +1,6 @@
 class_name ShopCard
 extends Control
-## Something for sale. First tap picks it up, second tap (or the button) pays for it.
+## Something for sale. A tap picks it up and another puts it back; the button pays for it.
 
 signal tapped
 

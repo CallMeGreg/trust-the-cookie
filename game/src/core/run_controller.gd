@@ -24,14 +24,14 @@ func _init(state: RunState) -> void:
 
 # --- Starting a run ---------------------------------------------------------------------------------------------------
 
-## What a new run offers: one ticket of each shape, three Common fortunes and the first curse. Depends only on the seed.
-static func offer(seed_text: String, seat: int) -> Dictionary:
+## What a new run offers: one ticket of each shape and three Common fortunes. Depends only on the seed.
+static func offer(seed_text: String) -> Dictionary:
 	var seed_value := RngStream.hash_text(seed_text)
 	var tickets: Array = []
 	for shape in Content.shapes.size():
 		tickets.append(make_ticket(shape, RngStream.new(seed_value, 0, Stream.TICKET, shape)))
 	var fortunes := pick_fortunes(Content.Rarity.COMMON, 3, [], seed_value, 0, Stream.FIRST_FORTUNE, 0)
-	return {"tickets": tickets, "fortunes": fortunes, "curse": roll_curses(seed_value, seat)[3]}
+	return {"tickets": tickets, "fortunes": fortunes}
 
 
 static func begin(seed_text: String, seat: int, shape: int, fortune: int) -> RunController:
@@ -41,7 +41,7 @@ static func begin(seed_text: String, seat: int, shape: int, fortune: int) -> Run
 	st.seat = seat
 	st.shape = shape
 	st.curses = roll_curses(st.seed_value, seat)
-	st.ticket.assign(offer(seed_text, seat).tickets[shape])
+	st.ticket.assign(offer(seed_text).tickets[shape])
 	if shape == Content.Shape.SCATTER:
 		st.cash += Content.SCATTER_CASH
 	return _open(st, fortune)
@@ -367,7 +367,8 @@ func swap_box(slot: int) -> bool:
 	return _commit("swap", slot)
 
 
-## Cracks a cookie into the meal. If the box is empty afterwards the run waits for keep() or leave().
+## Cracks a cookie into the meal. If the box is empty afterwards the run waits for keep() or leave(), except after the fifth:
+## that one completes the meal, and a cookie for the next one is boxed before it.
 func crack(slot: int) -> bool:
 	if s.phase != Phase.TABLE or option(slot) == Cookie.NONE:
 		return false
@@ -382,7 +383,7 @@ func crack(slot: int) -> bool:
 	else:
 		s.plate[slot] = Cookie.NONE
 	_env = null
-	if s.box == Cookie.NONE and Lesson.box_open(s) and s.plate.any(func(c: int) -> bool: return c != Cookie.NONE):
+	if s.box == Cookie.NONE and s.meal.size() < Content.MEAL_SIZE and Lesson.box_open(s) and s.plate.any(func(c: int) -> bool: return c != Cookie.NONE):
 		s.phase = Phase.BOXING
 	else:
 		_clear_plate()

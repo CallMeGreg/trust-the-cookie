@@ -1,10 +1,10 @@
 class_name Staging
 ## Puts the game into the situations drawn in the wireframes and mockups.
 
-const ALL: PackedStringArray = ["title", "title_new", "ticket", "first_fortune", "dawn", "dawn_curse", "dawn_fog", "dawn_storm", "dawn_clear",
-	"first_plate", "two_futures", "table", "table_pick", "table_boxing", "table_last", "charm", "charm_pick", "bag", "patterns", "fortune", "factor",
-	"scored", "lucky_break", "check", "check_first", "house", "shop", "shop_first", "shop_pick", "slips_sealed", "slips", "order", "order_sub",
-	"replace", "over", "won", "journal", "journal_numbers", "journal_slips", "settings", "rules", "pause", "seats", "credits"]
+const ALL: PackedStringArray = ["title", "title_new", "how", "ticket", "first_fortune", "dawn", "dawn_curse", "dawn_fog", "dawn_storm", "dawn_clear",
+	"first_plate", "two_futures", "table", "table_pick", "table_boxing", "table_boxing_three", "table_last", "charm", "charm_pick", "bag", "patterns", "fortune", "factor",
+	"scored", "lucky_break", "check", "check_first", "house", "shop", "shop_calm", "shop_first", "shop_pick", "slips_sealed", "slips", "order", "order_sub",
+	"replace", "over", "won", "journal", "journal_numbers", "journal_slips", "settings", "glossary", "pause", "seats"]
 
 const W := 0
 const S := 1
@@ -137,6 +137,8 @@ static func shop_run(first := false) -> RunController:
 static func stage(scene: String, main: Main) -> void:
 	App.profile = Profile.new(false)
 	App.profile.taught = true
+	for lesson: String in ["charms", "curse", "orders"]:
+		App.profile.heard[lesson] = true
 	App.run = null
 	match scene:
 		"title":
@@ -145,6 +147,9 @@ static func stage(scene: String, main: Main) -> void:
 		"title_new":
 			App.profile.taught = false
 			main._swap("title", false)
+		"how":
+			App.profile.taught = false
+			main._swap("how", false)
 		"ticket":
 			load("res://src/screens/ticket_screen.gd").seed_text = "7K4-QXL"
 			main._swap("ticket", false)
@@ -168,7 +173,7 @@ static func stage(scene: String, main: Main) -> void:
 					run.crack(run.s.plate.find_custom(func(x: int) -> bool: return Cookie.num(x) == number))
 			use(run)
 			main._swap("table", false)
-		"table", "table_pick", "bag", "patterns", "fortune", "factor", "rules", "pause", "charm", "charm_pick":
+		"table", "table_pick", "bag", "patterns", "fortune", "factor", "glossary", "pause", "charm", "charm_pick":
 			use(hero())
 			main._swap("table", false)
 			match scene:
@@ -178,16 +183,17 @@ static func stage(scene: String, main: Main) -> void:
 				"fortune": main.open_sheet(FortuneSheet.new(F.R01, 3))
 				"factor": main.open_sheet(FactorSheet.new(2))
 				"pause": main.open_sheet(PauseSheet.new())
-				"rules": main.open_sheet(RulesSheet.new())
+				"glossary": main.open_sheet(GlossarySheet.new())
 				"charm": main.screen._use_charm(0)
 				"charm_pick":
 					main.screen._use_charm(1)
 					main.screen._charm_panel.aim(2)
-		"table_boxing":
+		"table_boxing", "table_boxing_three":
 			var run := hero()
-			run.s.box = 0
-			run.s.box_before = 0
-			run.crack(1)
+			if scene == "table_boxing":
+				run.s.box = 0
+				run.s.box_before = 0
+			run.crack(1 if scene == "table_boxing" else 3)
 			use(run)
 			main._swap("table", false)
 		"table_last":
@@ -199,11 +205,9 @@ static func stage(scene: String, main: Main) -> void:
 				run.crack(0)
 				run.s.plate.assign([c(34, D), c(1, D), c(12, S)])
 				run.crack(3)
-				run.leave()
 			else:
 				run.crack(1)
 				run.crack(3)
-				run.leave()
 			use(run)
 			main._swap("table", false)
 			main.screen._open_score(false)
@@ -212,7 +216,6 @@ static func stage(scene: String, main: Main) -> void:
 			if scene == "check":
 				run.crack(1)
 				run.crack(3)
-				run.leave()
 			else:
 				run = RunController.begin_lesson("FIRST")
 				run.sit_down()
@@ -229,8 +232,10 @@ static func stage(scene: String, main: Main) -> void:
 			run.s.phase = RunState.Phase.HOUSE
 			use(run)
 			main._swap("house", false)
-		"shop", "shop_pick", "replace":
+		"shop", "shop_calm", "shop_pick", "replace":
 			use(shop_run())
+			if scene == "shop_calm":
+				App.run.s.day = 10
 			main._swap("shop", false)
 			if scene == "shop_pick":
 				main.screen._tap(1, 0)
@@ -299,5 +304,3 @@ static func stage(scene: String, main: Main) -> void:
 			App.profile.seat_wins.assign([2, 0, 0, 0, 0])
 			main._swap("ticket", false)
 			main.open_sheet(SeatSheet.new(1, func(_n: int) -> void: pass))
-		"credits":
-			main._swap("credits", false)

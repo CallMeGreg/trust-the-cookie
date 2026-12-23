@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bsdd5yuylnp6e"
-path="res://.godot/imported/fast.svg-f3c22af1dc6a1a099fa28bdb17fef321.ctex"
+uid="uid://cddfms62miihr"
+path="res://.godot/imported/title_landscape_mask.png-833de486f8ca79ad34d62cfe579c636e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/ui/fast.svg"
-dest_files=["res://.godot/imported/fast.svg-f3c22af1dc6a1a099fa28bdb17fef321.ctex"]
+source_file="res://assets/scenes/title_landscape_mask.png"
+dest_files=["res://.godot/imported/title_landscape_mask.png-833de486f8ca79ad34d62cfe579c636e.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

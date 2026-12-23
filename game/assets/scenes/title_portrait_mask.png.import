@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cbg6rfgw82rlk"
-path="res://.godot/imported/bag.svg-c537b9ee889475de36f769d1fea6bc5e.ctex"
+uid="uid://dk2v3v7uhofcm"
+path="res://.godot/imported/title_portrait_mask.png-a96b33879bbf2a7591ef7a3fb08dcf1c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/ui/bag.svg"
-dest_files=["res://.godot/imported/bag.svg-c537b9ee889475de36f769d1fea6bc5e.ctex"]
+source_file="res://assets/scenes/title_portrait_mask.png"
+dest_files=["res://.godot/imported/title_portrait_mask.png-a96b33879bbf2a7591ef7a3fb08dcf1c.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

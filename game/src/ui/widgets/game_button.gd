@@ -1,7 +1,8 @@
 class_name GameButton
 extends Button
+## Each look means one thing at the table: burgundy cracks or moves on, paper goes in the To-Go Box, dark is everything else.
 
-enum Look { PRIMARY, DARK, GHOST }
+enum Look { PRIMARY, DARK, GHOST, PAPER }
 
 var title: Label
 var sub: Label
@@ -17,16 +18,17 @@ func _init(text_: String, look := Look.DARK, sub_ := "", icon_ := "") -> void:
 	custom_minimum_size = Vector2(44, 50)
 	action_mode = ACTION_MODE_BUTTON_RELEASE
 	accessibility_name = text_ if sub_ == "" else text_ + ", " + sub_
-	title = Style.fitted(text_, 16, 10, Style.Face.BOLD, Style.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-	sub = Style.fitted(sub_, 12, 8, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
+	var paper := look == Look.PAPER
+	title = Style.fitted(text_, 16, 10, Style.Face.BOLD, Style.INK if paper else Style.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	sub = Style.fitted(sub_, 12, 8, Style.Face.SANS, Style.INK_SOFT if paper else Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 	add_child(title)
 	add_child(sub)
 	if icon_ != "":
-		glyph = Style.image(Style.icon(icon_), Style.GOLD)
+		glyph = Style.image(Style.icon(icon_), Style.BURGUNDY if paper else Style.GOLD)
 		add_child(glyph)
 	var paint := func(state: String, top: Color, line: Color) -> void:
 		var s := Style.box(top, line, 1.4 if look == Look.PRIMARY else 1.0, 11.0)
-		if look == Look.PRIMARY:
+		if look in [Look.PRIMARY, Look.PAPER]:
 			s.shadow_color = Color(0, 0, 0, 0.38)
 			s.shadow_size = 4
 			s.shadow_offset = Vector2(1, 3)
@@ -47,6 +49,11 @@ func _init(text_: String, look := Look.DARK, sub_ := "", icon_ := "") -> void:
 			paint.call("hover", Color(1, 0.9, 0.7, 0.06), Color.TRANSPARENT)
 			paint.call("pressed", Color(0, 0, 0, 0.2), Color.TRANSPARENT)
 			paint.call("disabled", Color.TRANSPARENT, Color.TRANSPARENT)
+		Look.PAPER:
+			paint.call("normal", Color("efe1c2"), Color("fff6e0"))
+			paint.call("hover", Color("faefd6"), Color("fffaf0"))
+			paint.call("pressed", Color("d9c79f"), Color("fff6e0"))
+			paint.call("disabled", Color(0.94, 0.88, 0.76, 0.3), Color.TRANSPARENT)
 	add_theme_stylebox_override("focus", focus_ring())
 	button_down.connect(_on_down)
 	button_up.connect(func() -> void: Juice.pop(self, 0.02, 0.18))
@@ -106,16 +113,19 @@ func _place() -> void:
 	if glyph:
 		glyph.size = Vector2.ONE * minf(24.0, size.y * 0.42)
 		if size.y < 60.0:
-			var w := glyph.size.x + (Draw.width(title.text, Style.px(16), Style.Face.BOLD) + 8.0 if title.text != "" else 0.0)
-			glyph.position = Vector2(maxf((size.x - w) / 2.0, 10.0), (size.y - glyph.size.y) / 2.0)
-			left = glyph.position.x + glyph.size.x + 8.0
-			title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			title.position = Vector2(left, 0)
-			title.size = Vector2(size.x - left - 4.0, size.y)
-			sub.visible = false
+			var words := maxf(Draw.width(title.text, Style.px(16), Style.Face.BOLD), Draw.width(sub.text, Style.px(12), Style.Face.SANS))
+			var w := glyph.size.x + (words + 8.0 if words > 0.0 else 0.0)
+			glyph.position = Vector2(maxf((size.x - w) / 2.0, 8.0), (size.y - glyph.size.y) / 2.0)
+			left = glyph.position.x + glyph.size.x + 7.0
+			for l: Label in [title, sub]:
+				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			title.position = Vector2(left, size.y * 0.12 if has_sub else 0.0)
+			title.size = Vector2(size.x - left - 4.0, size.y * 0.44 if has_sub else size.y)
+			sub.position = Vector2(left, size.y * 0.53)
+			sub.size = Vector2(size.x - left - 4.0, size.y * 0.34)
 			return
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		sub.visible = true
+		for l: Label in [title, sub]:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		glyph.position = Vector2((size.x - glyph.size.x) / 2.0, size.y * 0.13)
 		title.position = Vector2(4, size.y * 0.46)
 		title.size = Vector2(size.x - 8, size.y * 0.27)
@@ -142,10 +152,17 @@ class Glyph:
 	extends Button
 
 	var _icon: Texture2D
+	var _size := 23.0
 	var tint := Style.CREAM
 
+	## `icon_` names a line icon, or one of the painted sprites.
 	func _init(icon_: String, label_: String) -> void:
-		_icon = Style.icon(icon_)
+		if icon_.begins_with("sprites/"):
+			_icon = Style.texture(icon_)
+			_size = 29.0
+			tint = Color.WHITE
+		else:
+			_icon = Style.icon(icon_)
 		accessibility_name = label_
 		tooltip_text = label_
 		custom_minimum_size = Vector2(50, 50)  # 44 points even on the smallest phone, where the layout is scaled down
@@ -160,4 +177,4 @@ class Glyph:
 
 	func _draw() -> void:
 		var c := tint.lightened(0.25) if is_hovered() else tint
-		Draw.icon(self, size / 2.0, 22.0 if button_pressed else 23.0, _icon, Color(c, 0.35) if disabled else c)
+		Draw.icon(self, size / 2.0, _size - 1.0 if button_pressed else _size, _icon, Color(c, 0.35) if disabled else c)

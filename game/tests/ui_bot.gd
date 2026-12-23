@@ -1,9 +1,10 @@
 extends UiDriver
 ## Plays whole runs through the real interface with real input events. Fails on any engine error, if the game gets stuck, if a
 ## second tap on a button does anything, if turning the device changes more than the layout, or if text or buttons collide:
-##   godot --headless --fixed-fps 60 --path game res://tests/ui_bot.tscn -- --no-save [--runs=6] [--wide] [--easy] [--pad] [--steps=2500] [--text=2] [--size=750x1334]
+##   godot --headless --fixed-fps 60 --path game res://tests/ui_bot.tscn -- --no-save [--runs=6] [--wide] [--easy] [--spend] [--pad] [--steps=2500] [--text=2] [--size=750x1334]
 ## Runs alternate between touches and a mouse, and between normal and fast speed.
 ## --easy lowers every target and fills the wallet, so runs reach the late days, full slots and the win screen.
+## --spend stays in the shops until the money is gone, to find out whether a poor player can still get everywhere.
 ## --pad uses nothing but gamepad buttons. --live plays in the real window, to watch it or to run it on a phone.
 
 const Phase := RunState.Phase
@@ -12,6 +13,7 @@ var runs := 4
 var steps := 2500
 var wide := false
 var easy := false
+var spend := false
 var pad := false
 var live := false
 var size := Vector2i.ZERO
@@ -20,6 +22,7 @@ var fresh: PackedStringArray = []
 var rng := RngStream.new(20261222)
 var visited := {}
 var last_action := ""
+var idle := 0  # steps in which nothing went on
 
 
 func _ready() -> void:
@@ -32,6 +35,8 @@ func _ready() -> void:
 			wide = true
 		elif a == "--easy":
 			easy = true
+		elif a == "--spend":
+			spend = true
 		elif a == "--pad":
 			pad = true
 		elif a == "--live":
@@ -67,12 +72,13 @@ func _play(i: int) -> void:
 	while main._moving:
 		await frames(1)
 	App.run = null
+	await restart()
 	App.profile.taught = i % 2 == 1
 	touch = i % 2 == 0
 	App.settings.values.speed = Settings.Speed.NORMAL if i % 4 in [0, 3] else Settings.Speed.FAST
 	main._swap("title", true)
 	await frames(3)
-	var still := 0
+	idle = 0
 	var before := ""
 	for step in steps:
 		visited[main.screen_name] = visited.get(main.screen_name, 0) + 1
@@ -92,10 +98,11 @@ func _play(i: int) -> void:
 			problems.append("run %d step %d on '%s' after %s" % [i, step, main.screen_name, last_action])
 		if not problems.is_empty():
 			return
-		var now := "%s %s %s" % [main.screen_name, main.sheet != null, App.run.s.commands.size() if App.run else 0]
-		still = still + 1 if now == before else 0
+		# only what leads on counts, not opening and closing menus: they are always there, also where the game has a dead end
+		var now := "%s %s" % [[App.run.s.run_id, App.run.s.commands.size()] if App.run else [main.screen_name, main.sheet != null], App.profile.heard.size()]
+		idle = idle + 1 if now == before else 0
 		before = now
-		if still > (600 if pad else 300):
+		if idle > (600 if pad else 300):
 			problems.append("stuck on '%s' (sheet %s) after %s" % [main.screen_name, main.sheet, last_action])
 			return
 		if main.screen_name == "title" and step > 60 and App.run == null:
@@ -108,9 +115,12 @@ func _act() -> void:
 	if pad:
 		await _press_pad()
 		return
-	var targets: Array = []
-	var root: Node = main.sheet if main.sheet else main.screen
-	_collect(root, targets)
+	if main.guide.busy():
+		await frames(1)  # a lesson looks at the game once a frame, and nobody is quicker than that
+		if rng.below(6) == 0:
+			await _tap_in_the_dark()
+			return
+	var targets := _targets()
 	if targets.is_empty():
 		last_action = "waiting"
 		await frames(4)
@@ -136,12 +146,26 @@ func _act() -> void:
 		await _drag()
 
 
+## Whatever is out of the light of a lesson must not react.
+func _tap_in_the_dark() -> void:
+	var at := Vector2(rng.below(int(main.units.x)), rng.below(int(main.units.y)))
+	var edges := [Vector2(-2, -2), Vector2(2, -2), Vector2(-2, 2), Vector2(2, 2)]  # right on an edge it may be either side
+	if main._moving or main.sheet or main.guide._next.get_global_rect().grow(2.0).has_point(at) \
+			or not edges.all(func(d: Vector2) -> bool: return main.guide._has_point(at + d)):
+		return
+	last_action = "a tap at %s during lesson '%s'" % [at, main.guide.step.id]
+	var before := _state()
+	await tap(at)
+	if _state() != before:
+		problems.append("%s changed %s to %s" % [last_action, before, _state()])
+
+
 ## Everything the player has done and chosen, and where.
 func _state() -> Array:
 	var sheet: Variant = main.sheet.get_script().get_global_name() if main.sheet else null
 	var chosen := main.screen.keep()
 	chosen.erase("scroll")
-	return [App.run.s.commands.size() if App.run else -1, main.screen_name, sheet, main._moving, chosen]
+	return [App.run.s.commands.size() if App.run else -1, main.screen_name, sheet, main._moving, App.profile.heard.size(), chosen]
 
 
 ## An impatient second tap in the same place. If the first one pressed a button that did something, it must do nothing.
@@ -166,17 +190,14 @@ func _turn_device() -> void:
 	await frames(4)
 	if _state() != before:
 		problems.append("turning changed %s to %s: %s" % [before, _state(), last_action])
-	_check_way_on()
+	await _check_way_on()
 
 
 ## Whatever the screen, there must be something left to press.
 func _check_way_on() -> void:
-	var targets: Array = []
-	_collect(main.sheet if main.sheet else main.screen, targets, true)
-	if targets.is_empty() and main.screen_name != "won" and not main._moving:
-		await frames(40)
-		_collect(main.sheet if main.sheet else main.screen, targets, true)
-		if targets.is_empty():
+	if _targets(true).is_empty() and main.screen_name != "won" and not main._moving:
+		await frames(100)
+		if _targets(true).is_empty():
 			problems.append("nothing to press on '%s' after %s" % [main.screen_name, last_action])
 
 
@@ -188,7 +209,7 @@ func _press_pad() -> void:
 		likely = [JOY_BUTTON_B, JOY_BUTTON_START, JOY_BUTTON_BACK]
 	var button: int = likely[rng.below(likely.size())]
 	var focus := view.gui_get_focus_owner()
-	if button == JOY_BUTTON_A and focus is GameButton and focus.title.text in ["Give up this run", "Give up", "Start over", "Save and quit to title"] and rng.below(20) > 0:
+	if button == JOY_BUTTON_A and focus is GameButton and focus.title.text in ["Give up this run", "Give up", "Start over", "Save and quit to title"] and (rng.below(20) > 0 or idle > 20):
 		button = JOY_BUTTON_DPAD_UP
 	last_action = "pad %d on %s" % [button, main.screen_name]
 	for down: bool in [true, false]:
@@ -199,7 +220,20 @@ func _press_pad() -> void:
 		await frames(1 + rng.below(3))
 
 
-## With `all`, also what the bot itself seldom presses.
+## What can be pressed right now, as [control, name, whether it leads on]. With `all`, also what the bot itself seldom presses.
+func _targets(all := false) -> Array:
+	var out: Array = []
+	var guide := main.guide
+	if main.sheet or not guide.busy():
+		_collect(main.sheet if main.sheet else main.screen, out, all)
+	elif guide._shown:
+		for c: Control in ([guide._next] if guide.step.ask == "" else guide.step.press.filter(Coach.ready)):
+			out.append([c, "lesson '%s'" % guide.step.id, c is GameButton])
+	if guide.busy() and main.sheet == null and main.screen.pause_button() and rng.below(25) == 0:
+		out.append([main.screen.pause_button(), "glyph Pause", false])
+	return out
+
+
 func _collect(node: Node, out: Array, all := false) -> void:
 	for c in node.get_children():
 		if c is Control and not c.visible:
@@ -210,14 +244,18 @@ func _collect(node: Node, out: Array, all := false) -> void:
 			if c is GameButton and not c.disabled:
 				useful = true
 				name_ = c.title.text
-				if name_ in ["Give up this run", "Give up", "Same seed", "Credits", "Replay the first day", "Save and quit to title", "Start over", "Journal", "Settings", "Copy notes and this run"] and rng.below(25) > 0:
+				if name_ in ["Give up this run", "Give up", "Same seed", "Save and quit to title", "Start over", "Journal", "Settings", "Copy notes and this run"] and rng.below(25) > 0:
+					useful = false
+				elif name_ in ["Give up this run", "Give up", "Start over"] and idle > 20:
+					useful = false  # that would be a way out of every dead end, and hide it
+				elif spend and name_.begins_with("Start day") and rng.below(25) > idle / 8:
 					useful = false
 			elif c is CookieCard or c is BoxView or c is CharmTile or c is ShopCard or c is OpenSlipCard or c is BigCookie or c is FortuneSlip or c is NumberGrid or c is FactorPanel or c is TicketStrip:
 				useful = true
 				name_ = c.get_script().get_global_name()
 				if (c is FactorPanel or c is TicketStrip or c is FortuneSlip) and main.screen_name == "table":
 					useful = rng.below(15) == 0
-			elif c is GameButton.Glyph and (all or rng.below(6) == 0):
+			elif c is GameButton.Glyph and (all or rng.below(6) == 0 or idle > 100):
 				useful = true
 				name_ = "glyph " + c.tooltip_text
 			if useful and c is NumberGrid:

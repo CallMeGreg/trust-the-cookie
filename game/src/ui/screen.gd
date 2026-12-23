@@ -48,12 +48,23 @@ func mood() -> String:
 	return "night"
 
 
+## Where the game can be paused, if it can: the one thing that always works, also while something is explained.
+func pause_button() -> Control:
+	return null
+
+
+## Holds back advice of its own while a lesson does the talking.
+func hush(_on: bool) -> void:
+	pass
+
+
 ## A list knows how far it can scroll only after its first layout.
 static func scroll_to(list: ScrollContainer, y: int) -> void:
 	for i in 2:
 		await list.get_tree().process_frame
-	if is_instance_valid(list):
-		list.scroll_vertical = y
+		if not is_instance_valid(list):
+			return  # made again in the meantime
+	list.scroll_vertical = y
 
 
 ## Convenience for placing a child.

@@ -16,7 +16,7 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter
 LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
 GOLD = "#e8b44f"
 
-BURGUNDY, GOLD_RGB, INK = (np.array(c, np.float32) / 255 for c in ((122, 31, 51), (232, 180, 79), (29, 15, 10)))
+GOLD_RGB = np.array((232, 180, 79), np.float32) / 255
 
 # The emblem follows the painted cookie, in the painting's own 1024 px coordinates.
 # left half, right half and slip share their corner points, so every line meets another one
@@ -96,25 +96,6 @@ def test_ground(path):
     return paper + 0.5 * (np.array([250, 240, 216], np.float32) / 255 - paper)
 
 
-def tape(ground, near, far, stripe):
-    """Hazard tape across the upper left corner, painted onto the paper. Distances from the corner, as fractions of the size."""
-    size = ground.shape[0]
-    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) / size
-    rng = np.random.default_rng(4)
-    wobble = gaussian_filter(rng.standard_normal((size, size)).astype(np.float32), 0.012 * size)
-    wobble *= 0.0006 / wobble.std()
-    across, along = (xx + yy) / np.sqrt(2) + wobble, (xx - yy) / np.sqrt(2) + wobble
-    soft, line = 1.6 / size, 0.0085
-    inside = lambda lo, hi: smooth((across - lo) / soft + 0.5) * smooth((hi - across) / soft + 0.5)
-    phase = (along + 0.55 * across) / stripe % 2
-    gold = smooth((0.5 - np.abs(phase - 0.5)) * stripe / soft + 0.5)[..., None]
-    brush = gaussian_filter(rng.standard_normal((size, size)).astype(np.float32), (0.002 * size, 0.012 * size))
-    grain = (ground @ LUMA) / gaussian_filter(ground @ LUMA, 0.03 * size)
-    paint = (BURGUNDY * (1 - gold) + GOLD_RGB * gold) * (1 + 0.6 * (grain - 1) + 0.022 * brush / brush.std())[..., None]
-    out = ground * (1 - inside(near - line, far + line)[..., None]) + INK * inside(near - line, far + line)[..., None]
-    return out * (1 - inside(near, far)[..., None]) + paint * inside(near, far)[..., None]
-
-
 def production(ground, cookie, scale, centre):
     size = ground.shape[0]
     layer = place(cookie, size, scale, centre)
@@ -181,13 +162,13 @@ def macos(square, out):
     image(np.dstack([rgb, alpha]), "RGBA").save(out, optimize=True)
 
 
-def circle_fit(cookie, size, diameter, shift=(0, 0)):
+def circle_fit(cookie, size, diameter):
     """Scale and centre so the whole cookie sits inside a centred circle."""
     pts = np.argwhere(cookie[..., 3] > 0.1)[:, ::-1].astype(np.float32)
     (cx, cy), r = cv2.minEnclosingCircle(cv2.convexHull(pts))
     k = (diameter / 2 - 1.5) / r
     h, w = cookie.shape[:2]
-    centre = (0.5 + (shift[0] - k * (cx - w / 2)) / size, 0.5 + (shift[1] - k * (cy - h / 2)) / size)
+    centre = (0.5 - k * (cx - w / 2) / size, 0.5 - k * (cy - h / 2) / size)
     return k * h / size, centre
 
 
@@ -195,30 +176,23 @@ def render(svg, size):
     return subprocess.run(["rsvg-convert", "-w", str(size), "-h", str(size)], input=svg.encode(), capture_output=True, check=True).stdout
 
 
-def monochrome(size, diameter, shift):
+def monochrome(size, diameter):
     """Solid halves and slip with open lines between them."""
     a = np.asarray(Image.open(BytesIO(render(SOLID, 2048))).convert("RGBA"), np.float32) / 255
     flat = np.dstack([a[..., :3], a[..., 0] * a[..., 3]])
     ys, xs = np.nonzero(flat[..., 3] > 0.02)
     flat = flat[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    scale, centre = circle_fit(flat, size, diameter, shift)
+    scale, centre = circle_fit(flat, size, diameter)
     return place(flat, size, scale, centre)[..., 3]
 
 
-def android(cookie, ground, out, prefix, diameter, shift, stripes):
+def android(cookie, ground, out, prefix, diameter):
     size = 432
-    scale, centre = circle_fit(cookie, size, diameter, shift)
+    scale, centre = circle_fit(cookie, size, diameter)
     layer = place(cookie, size, scale, centre)
     image(bleed(layer), "RGBA").save(out / f"{prefix}foreground_432.png", optimize=True)
     image(ground).resize((size, size), Image.LANCZOS).save(out / f"{prefix}background_432.png", optimize=True)
-    solid = monochrome(size, diameter, shift)
-    if stripes:
-        yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
-        d = (xx + yy - 2 * 216) / np.sqrt(2)
-        band = smooth((d + 124) / 1.5) * smooth((-94 - d) / 1.5) * (np.hypot(xx - 216, yy - 216) < 130)
-        along = (xx - yy) / np.sqrt(2) + 0.6 * d
-        band = band * smooth((np.abs((along % 30) - 15) - 7.5) / 1.5 + 0.5)
-        solid = np.maximum(solid * (1 - smooth((-88 - d) / 1.5)), band)
+    solid = monochrome(size, diameter)
     white = np.ones((size, size, 3), np.float32)
     image(np.dstack([white, solid]), "RGBA").save(out / f"{prefix}monochrome_432.png", optimize=True)
     far = np.hypot(*(np.argwhere(layer[..., 3] > 0.05) - 215.5).T).max()
@@ -244,13 +218,13 @@ if __name__ == "__main__":
     cookie, out = load_cookie(sys.argv[1]), Path(sys.argv[4])
     ground, paper = production_ground(sys.argv[2]), test_ground(sys.argv[3])
     icon = image(production(ground, cookie, 0.84, (0.5, 0.495)))
-    icon_test = image(trial(tape(paper, 0.150, 0.300, 0.088), cookie, 0.80, (0.53, 0.525)))
+    icon_test = image(trial(paper, cookie, 0.84, (0.5, 0.495)))
     icon.save(out / "icon_1024.png", optimize=True)
     icon_test.save(out / "icon_test_1024.png", optimize=True)
     macos(icon, out / "icon_macos_1024.png")
     macos(icon_test, out / "icon_test_macos_1024.png")
-    android(cookie, ground, out, "icon_", 262, (0, 0), False)
-    android(cookie, tape(paper, 0.392, 0.500, 0.064), out, "icon_test_", 226, (14, 14), True)
+    android(cookie, ground, out, "icon_", 262)
+    android(cookie, paper, out, "icon_test_", 262)
     ico(ground, cookie, out / "icon.ico")
     line = np.asarray(Image.open(BytesIO(render(BOOT_MARK, 512))).convert("RGBA"), np.float32)[..., 3] / 255
     image(np.dstack([np.broadcast_to(GOLD_RGB, (512, 512, 3)), line]), "RGBA").save(out / "boot_mark.png", optimize=True)

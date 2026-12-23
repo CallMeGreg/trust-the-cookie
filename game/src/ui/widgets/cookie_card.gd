@@ -1,7 +1,7 @@
 class_name CookieCard
 extends Control
-## One cookie on the plate: a painted cookie with its slip in front. First tap selects, second tap cracks; it can also be
-## dragged to the box or up to the meal.
+## One cookie on the plate: a painted cookie with its slip in front. A tap picks it or lets go of it; it can also be dragged to
+## the box or up to the meal.
 
 signal tapped
 signal dragging(at: Vector2)
@@ -125,6 +125,20 @@ func settle(delay: float) -> void:
 	var side := 1.0 if Cookie.uid(cookie) % 2 == 0 else -1.0
 	var wobble := func(k: float) -> void: _whole.offset_transform_rotation = side * 0.16 * sin(k * 13.0) * pow(1.0 - k, 2.2)
 	Juice.tween(self).tween_method(wobble, 0.0, 1.0, 0.55).set_delay(delay)
+
+
+## Under a finger, perhaps on its way somewhere.
+func is_held() -> bool:
+	return _press != Vector2.INF
+
+
+## With everything that sticks out, where it is right now.
+func whole_rect() -> Rect2:
+	var r := get_global_rect()
+	if _luck.visible:
+		r = r.merge(_luck.get_global_rect())
+	r.position += offset_transform_position
+	return r.grow(size.x * (offset_transform_scale.x - 1.0) * 0.5)
 
 
 func slip_rect() -> Rect2:

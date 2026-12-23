@@ -1,6 +1,6 @@
 class_name BoxView
 extends Control
-## The To-Go Box. It counts as a fourth choice: tap it to crack what is inside, or drop a cookie on it to keep that one.
+## The To-Go Box. It counts as a fourth choice: tap it to pick what is inside, or drop a cookie on it to keep that one.
 
 signal tapped
 

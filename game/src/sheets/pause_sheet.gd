@@ -17,7 +17,7 @@ func arrange() -> void:
 func build() -> void:
 	_add("Resume", GameButton.Look.PRIMARY, func() -> void: main.close_sheet())
 	_add("Pattern card", GameButton.Look.DARK, func() -> void: main.open_sheet(PatternSheet.new()))
-	_add("House rules", GameButton.Look.DARK, func() -> void: main.open_sheet(RulesSheet.new()))
+	_add("Glossary", GameButton.Look.DARK, func() -> void: main.open_sheet(GlossarySheet.new()))
 	_add("Settings", GameButton.Look.DARK, func() -> void:
 		main.close_sheet(true)
 		load(Main.SCREENS.settings).from_title = false

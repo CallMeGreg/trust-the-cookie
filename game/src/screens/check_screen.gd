@@ -4,7 +4,6 @@ extends Screen
 var _bar := TopBar.new("", false)
 var _check := CheckPaper.new()
 var _go := GameButton.new("To the shop", GameButton.Look.PRIMARY)
-var _coach := CoachCard.new()
 var _side_title := Style.label("What changed", 22, Style.Face.SERIF_BOLD)
 var _ticket := TicketStrip.new()
 var _panel := Style.table_panel()
@@ -23,7 +22,7 @@ func build() -> void:
 	_check.title = "Day %d cleared" % s.day
 	_check.rows = rows_for(s)
 	_check.note = Cook.line(s)
-	for c: Control in [_bar, _panel, _patterns, _side_title, _ticket, _check, _coach, _go]:
+	for c: Control in [_bar, _panel, _patterns, _side_title, _ticket, _check, _go]:
 		add_child(c)
 	var gains := {}
 	for h: Array in s.check.heat:
@@ -35,8 +34,6 @@ func build() -> void:
 	if s.day == Content.DAYS:
 		_go.set_text_pair("Crack the last cookie")
 	_go.pressed.connect(_leave)
-	if s.lesson and s.day == 1:
-		_coach.show_note({"title": "What wins gets stronger.", "text": "The meal that cleared the day heats up its lucky numbers and levels up its pattern. Meals you didn't need pay cash.", "step": 6})
 
 
 static func rows_for(st: RunState) -> Array:
@@ -85,14 +82,10 @@ func arrange() -> void:
 		put(_panel, rx, top + 134.0, rw, ph)
 		put(_patterns, rx + 12.0, top + 144.0, rw - 24.0, ph - 20.0)
 		put(_go, rx, top + 134.0 + ph + 18.0, rw, 56)
-		put(_coach, rx, top + 134.0 + ph + 18.0 + 66.0, rw, 104)
 		return
 	put(_bar, x, y, w, 32)
 	var bottom := area.end.y - 54.0
 	put(_go, x, bottom, w, 54)
-	if _coach.visible:
-		put(_coach, x, bottom - 118.0, w, 108)
-		bottom -= 118.0
 	var room := bottom - y - 32.0 - 14.0
 	h = _check.fit(room)
 	put(_check, x + 6.0, y + 32.0 + 6.0 + clampf((room - h) * 0.3, 0.0, 60.0), w - 12.0, h)

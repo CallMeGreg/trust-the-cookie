@@ -89,6 +89,12 @@ func _draw() -> void:
 		Draw.text(self, Vector2(mid, top + 1.0), g[2], Style.px(15), Style.Face.SANS, Style.CREAM_FAINT)
 
 
+## Where one factor stands, in global space.
+func column(factor: int) -> Rect2:
+	var w := maxf(Draw.width(NAMES[factor], Style.px(11.5), Style.Face.SANS) + 4.0, size.x * 0.14)
+	return Rect2(global_position + Vector2(_centers[factor] * size.x - w / 2.0, 3.0), Vector2(w, size.y - 6.0)) if not _centers.is_empty() else get_global_rect()
+
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not _centers.is_empty():
 		var best := 0

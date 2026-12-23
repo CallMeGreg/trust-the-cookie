@@ -68,5 +68,6 @@ func slide_out(direction := -1.0) -> Tween:
 	if Juice.calm():
 		t.tween_property(self, "modulate:a", 0.0, 0.12)
 		return t
-	t.tween_property(self, "offset_transform_position", Vector2(size.x * 1.4 * direction, 0), 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	var beyond := global_position.x + size.x if direction < 0.0 else get_viewport_rect().size.x - global_position.x
+	t.tween_property(self, "offset_transform_position", Vector2((maxf(size.x * 1.3, beyond) + size.x * 0.1) * direction, 0), 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	return t

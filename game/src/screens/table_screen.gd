@@ -1,6 +1,7 @@
 extends Screen
 ## The day table. One plate, one decision. The run changes at once; what follows here is only the telling of it, so a tap
-## during any animation jumps to its end and is then handled normally.
+## during any animation jumps to its end and is then handled normally. Tapping a cookie picks it and tapping it again lets go
+## of it; only the buttons, a drag or a key commit to anything.
 
 enum Mode { CHOOSE, BOXING, CHARM, SCORED }
 
@@ -15,7 +16,7 @@ var busy := false
 var _header := Style.label("", 16, Style.Face.BLACK)
 var _header_sub := Style.label("", 14, Style.Face.SANS, Style.CREAM_SOFT)
 var _money := Pill.new("", Color(0.05, 0.015, 0.01, 0.7), Style.CREAM, 14.0, Color(Style.GOLD, 0.5))
-var _bag := GameButton.Glyph.new("bag", "Bag")
+var _bag := GameButton.Glyph.new("sprites/cookie_a.png", "Cookies left")
 var _pause := GameButton.Glyph.new("pause", "Pause")
 var _goal := GoalBar.new()
 var _factors := FactorPanel.new()
@@ -31,8 +32,9 @@ var _send := GameButton.new("Send back", GameButton.Look.DARK, "3 left", "send_b
 var _whisper := Rich.new(14.0, Style.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 var _whisper_back := Style.panel(Style.box(Color(0.05, 0.015, 0.01, 0.55), Color.TRANSPARENT, 0.0, 8.0))
 var _crack := GameButton.new("Crack", GameButton.Look.PRIMARY, " ")
-var _other := GameButton.new("Box instead", GameButton.Look.DARK)
-var _coach := CoachCard.new()
+var _box_it := GameButton.new("Box", GameButton.Look.PAPER, " ", "box")
+var _answers: Array[GameButton] = []  # what may go in the empty box after a crack, one for each place on the plate
+var _leave := GameButton.new("Leave them", GameButton.Look.DARK)
 var _charm_panel: CharmPanel
 var _score: ScoreView
 var _peek := Control.new()
@@ -84,8 +86,14 @@ func build() -> void:
 	_peek.mouse_filter = MOUSE_FILTER_IGNORE
 	_peek.draw.connect(_draw_peek)
 	add_child(_peek)
-	for c: Control in [_box, _send, _whisper_back, _whisper, _crack, _other, _coach]:
+	for c: Control in [_box, _send, _whisper_back, _whisper, _crack, _box_it]:
 		add_child(c)
+	for i in 3:
+		var b := GameButton.new("Box", GameButton.Look.PAPER, "", "box")
+		b.pressed.connect(_answer.bind(i))
+		_answers.append(b)
+		add_child(b)
+	add_child(_leave)
 	_whisper_back.gui_input.connect(_on_whisper)
 	for i in 2:
 		var t := CharmTile.new()
@@ -96,7 +104,8 @@ func build() -> void:
 	_send.pressed.connect(_send_back)
 	_crack.quiet = true
 	_crack.pressed.connect(_commit)
-	_other.pressed.connect(_second_action)
+	_box_it.pressed.connect(_second_action)
+	_leave.pressed.connect(_second_action)
 	_bag.pressed.connect(func() -> void: main.open_sheet(BagSheet.new()))
 	_pause.pressed.connect(func() -> void: main.open_sheet(PauseSheet.new()))
 	_ticket.tapped.connect(func() -> void: main.open_sheet(FactorSheet.new(2, _aimed())))
@@ -131,6 +140,10 @@ func restore(kept: Dictionary) -> void:
 		picked = kept.picked
 		_show_pick()
 		_refresh(false)
+
+
+func pause_button() -> Control:
+	return _pause
 
 
 func back() -> void:
@@ -327,9 +340,16 @@ func _place_action(r: Rect2) -> void:
 	var hint_h := r.size.y - button_h - 4.0
 	if _buttons_shown():
 		put(_whisper, r.position.x + 6.0, r.position.y, r.size.x - 12.0, hint_h)
-		var split := (0.6 if wide else 0.66) if _crack.visible and _other.visible else (1.0 if _crack.visible else 0.0)
-		put(_crack, r.position.x, r.end.y - button_h, r.size.x * split - (6.0 if split < 1.0 else 0.0), button_h)
-		put(_other, r.position.x + r.size.x * split, r.end.y - button_h, r.size.x * (1.0 - split), button_h)
+		var y := r.end.y - button_h
+		var split := (0.54 if wide else 0.6) if _box_it.visible else 1.0
+		put(_crack, r.position.x, y, r.size.x * split - (8.0 if split < 1.0 else 0.0), button_h)
+		put(_box_it, r.position.x + r.size.x * split, y, r.size.x * (1.0 - split), button_h)
+		var row: Array[GameButton] = _answers.filter(func(b: GameButton) -> bool: return b.visible)
+		row.append(_leave)
+		var w := (r.size.x - 8.0 * (row.size() - 1)) / row.size()
+		for i in row.size():
+			row[i].title.maximum_font_size = Style.px(16 if row.size() < 4 else 13)  # the same for all of them
+			put(row[i], r.position.x + i * (w + 8.0), y, w, button_h)
 	else:
 		put(_whisper, r.position.x + 14.0, r.position.y + 2.0, r.size.x - 28.0, r.size.y - 4.0)
 	put_rect(_whisper_back, r.grow_individual(0, -1, 0, -1))
@@ -338,20 +358,10 @@ func _place_action(r: Rect2) -> void:
 		_words_since = Taps.now
 	_whisper_back.visible = words
 	_whisper_back.mouse_filter = MOUSE_FILTER_STOP if run.is_last_cookie() else MOUSE_FILTER_IGNORE
-	var note := r
-	if not Lesson.box_open(s):
-		note = _tray_area.merge(r)  # nothing else is there yet
-	elif _buttons_shown() and not _send.visible and not wide:
-		note = _beside_box(_tray_area.merge(r))
-	if wide:
-		note = note.grow_side(SIDE_TOP, 10.0 * App.settings.text_scale())
-	if _buttons_shown():
-		note.size.y = maxf(r.end.y - button_h - 8.0 - note.position.y, 0.0)
-	_coach.settle_in(note)
 
 
 func _buttons_shown() -> bool:
-	return _crack.visible or _other.visible
+	return _crack.visible or _leave.visible
 
 
 # --- Showing the state ------------------------------------------------------------------------------------------------
@@ -414,7 +424,7 @@ func _sync_meal() -> void:
 			var c := s.meal[i]
 			_meal[i].show_cookie(c, env.is_hit(c), _tag_lit(c), env.is_blank(c))
 		else:
-			_meal[i].show_empty(i == s.meal.size() and s.phase != RunState.Phase.SCORED, _four_hits())
+			_meal[i].show_empty(i == s.meal.size() and s.phase == RunState.Phase.TABLE, _four_hits())
 		_meal[i].mark(false)
 
 
@@ -434,7 +444,7 @@ func _sync_tray() -> void:
 	for i in 2:
 		_charms[i].visible = charms_on or wide
 		_charms[i].show_charm(s.charms[i] if i < s.charms.size() else -1, s.curse() == Content.Curse.FATE_SEALED)
-	_send.visible = Lesson.send_back_open(s)
+	_send.visible = Lesson.send_back_open(s) and not (wide and s.phase == RunState.Phase.BOXING)  # the question needs its room
 	_send.set_text_pair("Send back", "%d left" % s.send_backs)
 	_send.disabled = not run.can_send_back()
 
@@ -481,30 +491,21 @@ func _refresh_luck() -> void:
 
 
 func _refresh_words(shown: ScoreResult) -> void:
-	var note := Coach.table_note(run, picked)
-	_coach.show_note(note)
-	_crack.visible = picked >= 0 and mode in [Mode.CHOOSE, Mode.BOXING]
-	_other.visible = (picked >= 0 and picked != BOX and mode == Mode.CHOOSE and Lesson.box_open(s)) or mode == Mode.BOXING
-	_whisper.visible = note.is_empty() and mode != Mode.CHARM
+	var choosing := picked >= 0 and mode == Mode.CHOOSE
+	_crack.visible = choosing
+	_box_it.visible = choosing and picked != BOX and Lesson.box_open(s)
+	_leave.visible = mode == Mode.BOXING
+	for i in 3:
+		_answers[i].visible = mode == Mode.BOXING and run.option(i) != Cookie.NONE
+		_answers[i].set_text_pair("Box %d" % Cookie.num(run.option(i)))
+	_whisper.visible = mode != Mode.CHARM
 	if mode == Mode.BOXING:
-		_crack.visible = picked >= 0
-		if picked >= 0:
-			_crack.set_text_pair("Box %d" % Cookie.num(_aimed()), "leave the rest")
-		_other.set_text_pair("Leave them" if _left_on_plate() > 1 else "Leave it", "the box stays empty")
-		_other.highlight(false)
-		_whisper.say("Box one for later, or leave them all." if _left_on_plate() > 1 else "Box it for later, or leave it.")
-	elif picked >= 0:
+		_leave.set_text_pair("Leave them" if _left_on_plate() > 1 else "Leave it")
+		_whisper.say("[b]Your box is empty.[/b] Keep one for later?" if _left_on_plate() > 1 else "[b]Your box is empty.[/b] Keep this one for later?")
+	elif choosing:
 		var n := Cookie.num(_aimed())
-		var then := ""
-		if Lesson.box_open(s):
-			if picked == BOX:
-				then = "then box one from the plate"
-			elif s.boxed():
-				then = "then keep %d in the box" % Cookie.num(s.box)
-			else:
-				then = "then choose one to box"
-		_crack.set_text_pair("Crack %d" % n, then)
-		_other.set_text_pair("Box %d" % n, "%d to the plate" % Cookie.num(s.box) if s.boxed() else "crack another")
+		_crack.set_text_pair("Crack %d" % n, "cookie %d of %d" % [s.meal.size() + 1, Content.MEAL_SIZE])
+		_box_it.set_text_pair("Box %d" % n, "swap with %d" % Cookie.num(s.box) if s.boxed() else ("for the next meal" if run.is_last_cookie() else "for later"))
 		_whisper.say(_hint(_aimed(), shown))
 	elif run.is_last_cookie():
 		_whisper.say(_odds_text())
@@ -629,10 +630,10 @@ func _on_card(plate_index: int, slot: int) -> void:
 		return
 	if mode == Mode.CHARM:
 		_charm_panel.aim(slot)
-	elif picked == slot:
-		_commit()
+	elif mode == Mode.BOXING:
+		_keep(slot)
 	else:
-		_pick(slot)
+		_toggle(slot)
 
 
 func _on_box() -> void:
@@ -649,14 +650,17 @@ func _on_box() -> void:
 	elif not s.boxed():
 		if picked >= 0:
 			_second_action()
-	elif picked == BOX:
-		_commit()
 	else:
-		_pick(BOX)
+		_toggle(BOX)
+
+
+## The same tap that picks a cookie lets go of it. Cracking has a button of its own.
+func _toggle(slot: int) -> void:
+	_pick(slot if picked != slot else -1)
 
 
 func _pick(slot: int) -> void:
-	if slot >= 0 and run.option(slot) == Cookie.NONE:
+	if slot >= 0 and (run.option(slot) == Cookie.NONE or not _may(_box if slot == BOX else _plate().cards[slot])):
 		return
 	picked = slot
 	_notice = ""
@@ -676,30 +680,50 @@ func _show_pick() -> void:
 	_box.invite(mode == Mode.BOXING)
 
 
+func hush(on: bool) -> void:
+	_whisper.modulate.a = 0.0 if on else 1.0
+	_whisper_back.modulate.a = _whisper.modulate.a
+
+
+## A lesson may leave only one thing to do. Touches cannot reach anything else, but keys and drags have to ask.
+func _may(c: Control) -> bool:
+	return main.guide.allows(c)
+
+
+func _may_box(slot: int) -> bool:
+	return Lesson.box_open(s) and _may(_answers[slot] if mode == Mode.BOXING else _box_it)
+
+
 func _commit() -> void:
 	if picked < 0 or not _interrupt():
 		return
-	if mode == Mode.BOXING:
+	if mode == Mode.BOXING and _may(_answers[picked]):
 		_keep(picked)
-	elif mode == Mode.CHOOSE:
+	elif mode == Mode.CHOOSE and _may(_crack):
 		_crack_cookie(picked)
+
+
+func _answer(slot: int) -> void:
+	if mode == Mode.BOXING and _interrupt():
+		_keep(slot)
 
 
 func _second_action() -> void:
 	if not _interrupt():
 		return
-	if mode == Mode.BOXING:
+	if mode == Mode.BOXING and _may(_leave):
 		run.leave()
+		_box.invite(false)
 		Sfx.play("deselect")
 		_after_plate()
-	elif picked >= 0 and picked != BOX:
+	elif mode == Mode.CHOOSE and picked >= 0 and picked != BOX and _may(_box_it):
 		_swap(picked)
 
 
 func _on_drag(at: Vector2, plate_index: int, slot: int) -> void:
 	if plate_index != _front or mode == Mode.CHARM:
 		return
-	_box.invite(Lesson.box_open(s) and _box.get_global_rect().grow(18.0).has_point(at))
+	_box.invite(_may_box(slot) and _box.get_global_rect().grow(18.0).has_point(at))
 	if picked != slot:
 		picked = slot
 		_refresh()
@@ -710,7 +734,7 @@ func _on_drop(at: Vector2, plate_index: int, slot: int) -> void:
 		return
 	var card := _plate().cards[slot]
 	_box.invite(false)
-	if mode != Mode.CHARM and Lesson.box_open(s) and _box.get_global_rect().grow(18.0).has_point(at):
+	if mode != Mode.CHARM and _may_box(slot) and _box.get_global_rect().grow(18.0).has_point(at):
 		if mode == Mode.BOXING:
 			_keep(slot)
 		else:
@@ -720,6 +744,8 @@ func _on_drop(at: Vector2, plate_index: int, slot: int) -> void:
 	if mode == Mode.CHOOSE and row.has_point(at):
 		_crack_cookie(slot)
 		return
+	if mode == Mode.BOXING:
+		picked = -1  # nothing is picked here, the buttons ask
 	card.return_home()
 	_show_pick()
 
@@ -767,8 +793,6 @@ func _crack_cookie(slot: int) -> void:
 		_sync_tray()
 		_show_pick()
 		_refresh()
-		if index < 4:
-			_meal[index + 1].show_empty(true, _four_hits())
 	else:
 		_after_plate(0.2)
 
@@ -808,7 +832,7 @@ func _swap(slot: int) -> void:
 
 
 func _send_back() -> void:
-	if not _interrupt() or mode != Mode.CHOOSE or not run.can_send_back():
+	if not _interrupt() or mode != Mode.CHOOSE or not run.can_send_back() or not _may(_send):
 		return
 	picked = -1
 	var was := s.box
@@ -827,11 +851,9 @@ func _after_plate(delay := 0.0) -> void:
 	picked = -1
 	if s.phase == RunState.Phase.SCORED:
 		mode = Mode.SCORED
-		_crack.visible = false
-		_other.visible = false
 		_whisper.visible = false
-		_coach.show_note({})
-		_plate().slide_out()
+		var last := _plate()
+		last.slide_out().finished.connect(last.hide)
 		_open_score(true)
 		return
 	_sync_tray()
@@ -860,9 +882,7 @@ func _next_plate(direction: float, delay: float) -> void:
 	fresh.slide_in(delay + 0.06)
 	Sfx.play("plate_in", -3.0, 1.0, delay + 0.06)
 	_sync_meal_next()
-	_coach.delay = delay + 0.2
 	_refresh()
-	_coach.delay = 0.0
 	Juice.arrive(_whisper, Vector2.ZERO, delay + 0.2, 0.3)
 	_peek.queue_redraw()
 	if not _fortunes[0].visible and not _no_fortunes_yet() and not wide:
@@ -889,6 +909,7 @@ func _open_score(animate: bool) -> void:
 	_score.build()
 	_score.arrange(area, wide)
 	_score.done.connect(_leave_score)
+	_pause.move_to_front()  # it stays in view, so it has to stay in reach
 	var rects: Array[Rect2] = []
 	for m in _meal:
 		rects.append(m.get_global_rect())
@@ -897,7 +918,8 @@ func _open_score(animate: bool) -> void:
 
 
 func _hide_table() -> void:
-	var hide: Array[Control] = [_goal, _factors, _ticket, _box, _send, _whisper_back, _whisper, _crack, _other, _coach, _peek, _bag, _money]
+	var hide: Array[Control] = [_goal, _factors, _ticket, _box, _send, _whisper_back, _whisper, _crack, _box_it, _leave, _peek, _bag, _money]
+	hide.append_array(_answers)
 	hide.append_array(_fortunes)
 	hide.append_array(_meal)
 	hide.append_array(_charms)
@@ -939,7 +961,7 @@ func _leave_score() -> void:
 # --- Charms -----------------------------------------------------------------------------------------------------------
 
 func _use_charm(index: int) -> void:
-	if not _interrupt() or mode != Mode.CHOOSE:
+	if not _interrupt() or mode != Mode.CHOOSE or not _may(_charms[index]):
 		return
 	if s.curse() == Content.Curse.FATE_SEALED:
 		Sfx.play("denied")
@@ -961,7 +983,7 @@ func _open_charm(index: int) -> void:
 	_charm_panel.cancelled.connect(_close_charm)
 	_charm_panel.confirmed.connect(_charm_used)
 	add_child(_charm_panel)
-	for c: Control in [_send, _whisper, _whisper_back, _crack, _other, _coach]:
+	for c: Control in [_send, _whisper, _whisper_back, _crack, _box_it]:
 		c.visible = false
 	for t in _charms:
 		t.visible = wide
@@ -1052,11 +1074,11 @@ func key(event: InputEvent) -> bool:
 			KEY_1, KEY_2, KEY_3, KEY_KP_1, KEY_KP_2, KEY_KP_3:
 				var slot: int = (event.keycode - KEY_1) if event.keycode <= KEY_3 else (event.keycode - KEY_KP_1)
 				if _interrupt() and run.option(slot) != Cookie.NONE:
-					_pick(slot)
+					_toggle(slot)
 				return true
 			KEY_4, KEY_KP_4:
 				if _interrupt() and s.boxed() and mode == Mode.CHOOSE:
-					_pick(BOX)
+					_toggle(BOX)
 				return true
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 				_commit()
@@ -1113,6 +1135,7 @@ func _step(by: int) -> void:
 	var order := run.options()
 	if mode == Mode.BOXING:
 		order.erase(BOX)
+	order = order.filter(func(slot: int) -> bool: return _may(_box if slot == BOX else _plate().cards[slot]))
 	if order.is_empty():
 		return
 	var at := order.find(picked)

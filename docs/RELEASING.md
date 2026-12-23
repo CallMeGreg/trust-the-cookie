@@ -40,7 +40,9 @@ To read a play-test log on the phone: Files > On My iPhone > Cookie Test > `play
 4. TestFlight > Internal Testing > + : add yourself. New builds then arrive on your phone without a review. Testers outside your
    team need an external group, whose first build Apple reviews.
 5. For the real release of Trust the Cookie: App Privacy is "Data Not Collected" (the game has no network code), the age rating
-   questionnaire, screenshots for a 6.9" iPhone and a 13" iPad, and a privacy policy URL. Never submit Cookie Test for review.
+   questionnaire, screenshots for a 6.9" iPhone and a 13" iPad, and a privacy policy URL. The game has no credits page: its font
+   and engine licenses are in `game/credits.txt`, which ships inside the app, and belong on the support page too. Never submit
+   Cookie Test for review.
 
 ## Releasing a version
 

@@ -9,7 +9,6 @@ var on_choose: Callable
 func _init(current_: int, on_choose_: Callable) -> void:
 	super()
 	heading = "Choose a seat"
-	note = "each adds one rule"
 	current = current_
 	on_choose = on_choose_
 

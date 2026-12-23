@@ -10,13 +10,11 @@ const MAX_WIDE := 1460.0
 const SLEEP_AFTER := 150.0  # seconds without a touch before the device may turn its screen off
 
 ## Neighbors in one flow cross-fade; anything bigger dims the lamp.
-const NEAR := [["shop", "order"], ["shop", "slips"], ["settings", "credits"], ["ticket", "first_fortune"]]
-
-## Visited in the middle of something else, which should be as it was afterwards.
-const ASIDES: PackedStringArray = ["settings", "credits"]
+const NEAR := [["shop", "order"], ["shop", "slips"], ["ticket", "first_fortune"]]
 
 const SCREENS := {
 	"title": "res://src/screens/title_screen.gd",
+	"how": "res://src/screens/how_screen.gd",
 	"ticket": "res://src/screens/ticket_screen.gd",
 	"first_fortune": "res://src/screens/first_fortune_screen.gd",
 	"dawn": "res://src/screens/dawn_screen.gd",
@@ -30,7 +28,6 @@ const SCREENS := {
 	"won": "res://src/screens/won_screen.gd",
 	"journal": "res://src/screens/journal_screen.gd",
 	"settings": "res://src/screens/settings_screen.gd",
-	"credits": "res://src/screens/credits_screen.gd",
 }
 
 var wide := false
@@ -39,6 +36,7 @@ var area := Rect2()
 var safe_px := Rect2()  # screenshots set this to imitate a phone
 var backdrop: Backdrop
 var dressing := Dressing.new()
+var guide := Guide.new()
 var screen: Screen
 var screen_name := ""
 var sheet: Sheet
@@ -63,10 +61,14 @@ func _ready() -> void:
 	_curtain.material = _curtain_material
 	_curtain.mouse_filter = MOUSE_FILTER_IGNORE
 	_curtain.visible = false
+	guide.main = self
 	for layer: Control in [_holder, _sheets]:
 		layer.mouse_filter = MOUSE_FILTER_IGNORE
-	for layer: Control in [backdrop, dressing, _holder, _sheets, _curtain]:
+	for layer: Control in [backdrop, dressing, _holder, guide, _sheets, _curtain]:
 		add_child(layer)
+	guide.z_index = 20  # a picked cookie rises above its neighbors, but not above these
+	_sheets.z_index = 30
+	_curtain.z_index = 40
 	get_viewport().size_changed.connect(_relayout)
 	App.settings.changed.connect(_on_setting)
 	get_tree().set_auto_accept_quit(true)
@@ -126,6 +128,7 @@ func _relayout() -> void:
 		return
 	if screen:
 		_fit(screen)
+	guide.arrange()
 	if sheet:
 		sheet.arrange()
 
@@ -162,6 +165,7 @@ func _rebuild() -> void:
 		_stale = true  # the screen may be on its way out; look again when the curtain is up
 	elif screen_name != "":
 		_swap(screen_name, false, screen.keep())
+		guide.arrange()
 		if sheet:
 			sheet.arrange()
 
@@ -191,12 +195,12 @@ func show_screen(target: String) -> void:
 		_swap(target, true)
 		return
 	var kept := {}
-	if not target in ASIDES:
+	if target == "settings":
+		_aside = {"name": screen_name, "kept": screen.keep()}
+	else:
 		if _aside.get("name", "") == target:
 			kept = _aside.kept
 		_aside = {}
-	elif not screen_name in ASIDES:
-		_aside = {"name": screen_name, "kept": screen.keep()}
 	if NEAR.any(func(pair: Array) -> bool: return pair.has(target) and pair.has(screen_name) and target != screen_name):
 		_cross_fade(target)
 		return
@@ -244,15 +248,10 @@ func give_up() -> void:
 	follow_run()
 
 
+## Whoever has not been through the lessons yet gets the guided run, also after giving one up halfway.
 func new_run() -> void:
 	App.abandon()
-	show_screen("ticket" if App.profile.taught else "title")
-
-
-func replay_first_day() -> void:
-	App.abandon()
-	App.start(RunController.begin_lesson(App.new_seed()))
-	follow_run()
+	show_screen("ticket" if App.profile.taught else "how")
 
 
 func _swap(target: String, animate: bool, kept := {}) -> void:
@@ -294,8 +293,7 @@ func open_sheet(next: Sheet) -> void:
 	Taps.changed()
 	sheet = next
 	sheet.main = self
-	get_viewport().gui_release_focus()
-	_holder.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED  # keys and pads must not reach the screen behind
+	hold_focus(true)
 	_sheets.add_child(sheet)
 	sheet.open()
 
@@ -306,8 +304,14 @@ func close_sheet(at_once := false) -> void:
 	var old := sheet
 	sheet = null
 	Taps.changed()
-	_holder.focus_behavior_recursive = FOCUS_BEHAVIOR_INHERITED
+	hold_focus(false)
 	old.close(at_once)
+
+
+## Keys and pads must not reach the screen behind a sheet or a lesson.
+func hold_focus(on: bool) -> void:
+	get_viewport().gui_release_focus()
+	_holder.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED if on or sheet or guide.busy() else FOCUS_BEHAVIOR_INHERITED
 
 
 ## What a sheet calls when it is done. It reaches the screen that is there by then: turning the device makes a new one.
@@ -357,6 +361,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_go_back()
+	elif guide.busy() and sheet == null:
+		if guide.key(event):
+			get_viewport().set_input_as_handled()
 	elif _wants_focus(event):
 		var target := Pad.first(sheet if sheet else screen)
 		if target:

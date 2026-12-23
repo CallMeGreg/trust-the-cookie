@@ -59,7 +59,7 @@ func _show_slips(on: bool) -> void:
 func _refresh() -> void:
 	_keep.disabled = _chosen < 0
 	var full := s.fortunes.size() >= Content.SLOTS
-	_keep.set_text_pair("Replace…" if full else "Keep it", "five slots are full" if full else "goes in slot %d" % (s.fortunes.size() + 1))
+	_keep.set_text_pair("Replace…" if full else "Keep it", "you already hold five" if full else "fortune %d of %d" % [s.fortunes.size() + 1, Content.SLOTS])
 
 
 func _reveal() -> void:
@@ -99,7 +99,8 @@ func _mark(i: int) -> void:
 func _choose(i: int) -> void:
 	Juice.finish_all()
 	if _chosen == i:
-		_take()
+		Sfx.play("deselect")
+		_mark(-1)
 		return
 	_mark(i)
 	Haptics.tap(Haptics.Tap.SELECT)
@@ -161,17 +162,16 @@ func arrange() -> void:
 	for f in _slips:
 		heights += f.natural_height(w) + 6.0 + 10.0
 	var owned_h := 60.0 + 12.0
-	var room := bottom - y - 44.0 - heights - owned_h - 10.0
-	var h := clampf(room, 130.0, 300.0) if open else area.size.y * 0.62
+	var h := area.size.y * 0.62
+	if open:
+		var room := bottom - y - 50.0 - heights
+		h = clampf(room - owned_h, clampf(room, 64.0, 130.0), 300.0)
 	put(_cookie, x, y, w, h)
 	put(_hint, x, y + h + 4.0, w, 28)
 	y += h + 6.0
 	put(_title, x, y, w, 40)
 	y += 44.0
-	for f in _slips:
-		var fh := f.natural_height(w) + 6.0
-		put(f, x, y, w, fh)
-		y += fh + 10.0
+	y = FortuneSlip.stack(_slips, x, y, w, bottom - 10.0, 10.0)
 	var cell := (w - 24.0) / 5.0
 	for i in _owned.size():
 		put(_owned[i], x + i * (cell + 6.0), bottom - owned_h, cell, 60.0)
@@ -181,6 +181,10 @@ func arrange() -> void:
 func enter() -> void:
 	Juice.arrive(_cookie, Vector2(0, 40), 0.0, 0.4)
 	Juice.arrive(_hint, Vector2(0, 8), 0.4, 0.4)
+
+
+func hush(on: bool) -> void:
+	_title.modulate.a = 0.0 if on else 1.0
 
 
 func back() -> void:

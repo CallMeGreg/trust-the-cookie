@@ -32,8 +32,6 @@ func _ready() -> void:
 	await _scene("score", "table_boxing", func() -> void:
 		App.run.keep(0)
 		main.screen._sync(false)
-		App.run.s.lesson = true  # no box question after the last cookie
-		App.run.s.day = 1
 		main.screen._crack_cookie(1), 16, 9)
 	await _scene("lucky", "table_boxing", func() -> void:
 		App.run.keep(0)

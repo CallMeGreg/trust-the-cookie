@@ -31,10 +31,10 @@ func build() -> void:
 	var width := body.custom_minimum_size.x if body.custom_minimum_size.x > 0.0 else 350.0
 	_grid.custom_minimum_size = Vector2(0, NumberGrid.natural_height(width))
 	body.add_child(_grid)
-	var legend := Legend.new()
-	legend.last = run.is_last_cookie()
-	legend.custom_minimum_size.y = Style.px(13) * 1.7
-	body.add_child(legend)
+	if run.is_last_cookie():
+		var legend := Legend.new()
+		legend.custom_minimum_size.y = Style.px(13) * 1.7
+		body.add_child(legend)
 	var tags := TagCounts.new()
 	for c in left:
 		tags.counts[Cookie.tag(c)] += 1
@@ -62,20 +62,11 @@ func key(event: InputEvent) -> bool:
 
 class Legend:
 	extends Control
-	var last := false
 
 	func _draw() -> void:
-		var x := 2.0
-		var fs := Style.px(12.5)
 		var mid := size.y / 2.0
-		var items: Array = [["on your ticket", Color.TRANSPARENT, Style.JADE_LIGHT]]
-		if last:
-			items.append(["clears the day now", Style.GOLD, Style.GOLD])
-		items.append(["none left", Color.TRANSPARENT, Color(Style.GOLD, 0.25)])
-		for i: Array in items:
-			draw_style_box(Style.box(i[1], i[2], 2.0, 3.0), Rect2(x, mid - 6, 13, 12))
-			x += 19.0
-			x += Draw.text(self, Vector2(x, mid), i[0], fs, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_LEFT) + 16.0
+		draw_style_box(Style.box(Style.GOLD, Color.TRANSPARENT, 0.0, 3.0), Rect2(2, mid - 6, 13, 12))
+		Draw.text(self, Vector2(21, mid), "clears the day now", Style.px(12.5), Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_LEFT)
 
 
 class TagCounts:
