@@ -24,7 +24,6 @@ var _waited := 0.0
 var _clock := 0.0
 var _tick := 0.0
 var _fade: Tween
-var _aim := -1  # which of several things a key or a gamepad has chosen
 
 
 func _init() -> void:
@@ -56,10 +55,6 @@ func allows(c: Control) -> bool:
 
 
 func _process(delta: float) -> void:
-	if App.run == null or not App.run.s.lesson:
-		if busy():
-			_change({})
-		return
 	var now := {} if main.sheet or main._moving or main.screen == null else Coach.step(main)
 	if now.get("id", "") != step.get("id", "") or now.get("at", []) != step.get("at", []):
 		_change(now)
@@ -99,7 +94,6 @@ func _change(next: Dictionary) -> void:
 		_write()
 		return
 	_waited = 0.0
-	_aim = -1
 	if _shown:
 		_shown = false
 		_fade_to(0.0)
@@ -137,6 +131,8 @@ func _write() -> void:
 
 
 func _say() -> void:
+	_text.add_theme_color_override("font_color", Style.CREAM_SOFT)  # the settings may have changed since this was made
+	_next.title.maximum_font_size = Style.px(16)
 	_title.text = step.title
 	_text.text = step.text
 	_ask.text = step.ask
@@ -202,7 +198,12 @@ func arrange() -> void:
 
 
 func _covers(box: Rect2) -> bool:
-	return _holes.any(func(hole: Rect2) -> bool: return hole.intersects(box.grow(2.0)))
+	return _pause_place().intersects(box) or _holes.any(func(hole: Rect2) -> bool: return hole.intersects(box.grow(2.0)))
+
+
+func _pause_place() -> Rect2:
+	var pause := main.screen.pause_button() if main.screen else null
+	return pause.get_global_rect() if pause and pause.is_visible_in_tree() else Rect2()
 
 
 func _place_card() -> void:
@@ -235,20 +236,21 @@ func _place_card() -> void:
 
 
 ## As close as possible to what it is about. If there is no room beside it, some of it is covered, but never what is to be
-## pressed.
+## pressed, and the pause button only if nothing else is left.
 func _free_place(box: Vector2, room: Rect2) -> Vector2:
 	var middle := room.position + (room.size - box) / 2.0
 	if _holes.is_empty():
 		return middle
-	var free: Array = step.press.filter(Coach.ready).map(func(c: Control) -> Rect2: return c.get_global_rect())
+	var buttons: Array = step.press.filter(Coach.ready).map(func(c: Control) -> Rect2: return c.get_global_rect())
+	var pause := _pause_place()
 	var best := middle
 	var least := INF
 	var columns := [middle.x] if not main.wide else range(int(room.position.x), int(room.end.x - box.x) + 1, 20)
 	for x: float in columns:
 		for y: float in range(int(room.position.y), int(room.end.y - box.y) + 1, 5):
 			var r := Rect2(Vector2(x, y), box)
-			var cost := 0.0
-			for button: Rect2 in free:
+			var cost := r.intersection(pause).get_area() * 10000.0
+			for button: Rect2 in buttons:
 				cost += r.grow(4.0).intersection(button).get_area() * 100000.0
 			for hole in _holes:
 				cost += r.intersection(hole).get_area() * 1000.0 + r.grow(GAP - 1.0).intersection(hole).get_area() * 50.0
@@ -307,8 +309,9 @@ func key(event: InputEvent) -> bool:
 		else:
 			things[0].tapped.emit()
 	elif things.size() > 1:
+		var at: int = step.get("aim", -1)
 		for way: Array in [["ui_down", 1], ["ui_right", 1], ["ui_up", -1], ["ui_left", -1]]:
 			if event.is_action(way[0]):
-				_aim = posmod(_aim + way[1], things.size())
-				things[_aim].tapped.emit()
+				things[posmod(at + way[1], things.size()) if at >= 0 else (0 if way[1] > 0 else things.size() - 1)].tapped.emit()
+				break
 	return true

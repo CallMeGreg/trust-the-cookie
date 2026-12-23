@@ -179,7 +179,7 @@ func _turn_device() -> void:
 	await frames(4)
 	if _state() != before:
 		problems.append("turning changed %s to %s: %s" % [before, _state(), last_action])
-	_check_way_on()
+	await _check_way_on()
 
 
 ## Whatever the screen, there must be something left to press.

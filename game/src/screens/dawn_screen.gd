@@ -30,7 +30,9 @@ func build() -> void:
 	_bar.add_pill(Pill.new(Style.money(s.cash), Color(0.05, 0.015, 0.01, 0.7), Style.CREAM, 14.0, Color(Style.GOLD, 0.5)))
 	_target.text = Style.number(s.target)
 	_label.text = "Today's target" if not wide else "Day %d · today's target" % s.day
-	_facts = [FactBox.new("Meals", str(s.meals_max)), FactBox.new("Send-backs", str(s.send_backs))]
+	_facts = [FactBox.new("Meals", str(s.meals_max))]
+	if not (s.lesson and s.day == 1):  # there are none yet on the guided first day
+		_facts.append(FactBox.new("Send-backs", str(s.send_backs)))
 	if Lesson.box_open(s):
 		_facts.append(FactBox.new("To-Go Box", str(Cookie.num(s.box)) + " inside" if s.boxed() else "empty"))
 	for c: Control in [_bar, _label, _target, _next, _go]:

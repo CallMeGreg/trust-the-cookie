@@ -8,17 +8,21 @@ class_name Coach
 ##   title, text, ask    `ask` is what to do; without it the lesson only has to be read
 ##   show      what stays lit: a control, a rectangle, or an array of controls that belong together
 ##   press     what may be pressed; the last of them is what an accept key presses
+##   aim       which of several things to press is picked at the moment, for the arrow keys
 static func step(main: Main) -> Dictionary:
 	var run := App.run
-	var lessons: Array = []
-	if main.screen_name != main.route():
+	if run == null or main.screen_name != main.route():
 		return {}  # on the way to somewhere else, or visiting the settings
-	match main.screen_name:
-		"dawn": lessons = _dawn(main.screen, run.s)
-		"table": lessons = _table(main.screen, run)
-		"check": lessons = _check(main.screen, run.s)
-		"slips": lessons = _slips(main.screen, run.s)
-		"shop": lessons = _shop(main.screen, run.s)
+	var lessons: Array = []
+	if run.s.lesson:
+		match main.screen_name:
+			"dawn": lessons = _dawn(main.screen, run.s)
+			"table": lessons = _table(main.screen, run)
+			"check": lessons = _check(main.screen, run.s)
+			"slips": lessons = _slips(main.screen, run.s)
+			"shop": lessons = _shop(main.screen, run.s)
+	if run.s.lesson or App.profile.taught:
+		lessons.append_array(_later(main, run))
 	for lesson: Dictionary in lessons:
 		var over: bool = App.profile.heard.has(lesson.id) if lesson.ask == "" else App.profile.taught or not lesson.press.any(ready)
 		if not over:
@@ -45,9 +49,6 @@ static func _dawn(d: Screen, s: RunState) -> Array:
 		return [_have("target", "Every day asks for some Luck.",
 				"Today it is %s, and you get up to three meals to make it. Fall short and the run is over." % Style.number(s.target),
 				"Sit down to your first meal.", [[d._label, d._target], d._facts[0], d._go], [d._go])]
-	if s.day == 3:
-		return [_tell("curse", "Today is cursed.",
-				"Every third day one rule changes. The shop tells you which one the evening before, so you can get ready.", [d._curse])]
 	return []
 
 
@@ -91,11 +92,11 @@ static func _first_meal(t: Screen, run: RunController) -> Array:
 			return [_have("neighbor", "8 is a hit, and it follows your 7.", "Numbers that belong together make a pattern, and patterns are worth a lot.",
 					"Tap the 8." if n == 0 else press_crack, [eight] + ([t._crack] if n > 0 else []), eight + [t._crack] if not eight.is_empty() else [])]
 		3:
-			return [
-				_tell("patterns", "Patterns multiply everything.", "A pair doubles your Luck. Three in a row make it four times as much. Only your best pattern scores.",
-						[t._factors.column(1), t._meal]),
-				_free(t, "gap", "7 and 8 still want a 6 or a 9.", "Neither is here, so take what you like and see what the last plate brings.", n),
-			]
+			var out := [_tell("patterns", "Patterns multiply everything.", "A pair doubles your Luck. Three in a row make it four times as much. Only your best pattern scores.",
+					[t._factors.column(1), t._meal])]
+			if [7, 8].all(func(wanted: int) -> bool: return s.meal.any(func(c: int) -> bool: return Cookie.num(c) == wanted)):
+				out.append(_free(t, "gap", "7 and 8 still want a 6 or a 9.", "Neither is here, so take what you like and see what the last plate brings.", n))
+			return out
 		4:
 			var winners := _cards(t, run, func(slot: int) -> bool: return run.clears(run.preview(slot, false).luck))
 			return [
@@ -150,30 +151,46 @@ static func _check(c: Screen, s: RunState) -> Array:
 			"Go to the shop.", [c._check, c._go], [c._go])]
 
 
+## Only the first cookie is a lesson. What comes out of the next ones can also be left.
 static func _slips(p: Screen, s: RunState) -> Array:
-	if s.day != 1 or not p._cookie.is_broken:
+	if s.day != 1 or not p._cookie.is_broken or s.commands.any(func(c: Array) -> bool: return c[0] in ["take", "leave_slips"]):
 		return []
-	return [_have("keep", "One of these is yours.", "It works in every meal from now on. The small print says what it needs.",
-			"Pick one." if p._chosen < 0 else "Keep it, or pick another.", [p._slips] + ([p._keep] if p._chosen >= 0 else []), p._slips + [p._keep])]
+	var keep := _have("keep", "One of these is yours.", "It works in every meal from now on. The small print says what it needs.",
+			"Pick one." if p._chosen < 0 else "Keep it, or pick another.", [p._slips] + ([p._keep] if p._chosen >= 0 else []), p._slips + [p._keep])
+	keep.aim = p._chosen
+	return [keep]
 
 
 static func _shop(p: Screen, s: RunState) -> Array:
-	match s.day:
-		1:
-			if not s.sealed[0].sold:
-				var held: bool = p._kind == p.Item.SEALED and p._index == 0
-				return [_have("sealed", "Get ready for tomorrow.", "A sealed cookie hides three fortunes, and you keep one of them. The first cookie is free.",
-						"Pick the cookie." if not held else "Press Crack it.", [p._sealed[0]] + ([p._go] if held else []), [p._sealed[0]] + ([p._go] if held else []))]
-			return [_tell("loop", "That was day 1 of 12.",
-					"Eat, grow, shop, and come back: every day asks for more. Buy something else if you like, or save your money, and then start day 2.", [p._go, p._bar.pill])]
-		2:
-			if not s.shop_charms.is_empty() and not s.shop_charms[0].sold:
-				return [_tell("charms", "Charms work once.", "You can carry two. This clover is free, and gives one more send-back on a day you need it.", [p._charms[0]])]
-		3:
-			if not s.order_done:
-				var in_rows: bool = p._orders[0].position.y == p._orders[1].position.y  # one below the other they leave no room for words
-				return [_tell("orders", "Special orders change the odds.", "One per visit, and they last. Extra spicy is free this time: 3 more Heat on one lucky number.", [p._orders if in_rows else p._orders[0]])]
-	return []
+	if s.day != 1:
+		return []
+	if s.sealed[0].free and not s.sealed[0].sold:  # a fresh batch costs money, and nobody may be sent to what they cannot pay
+		var held: bool = p._kind == p.Item.SEALED and p._index == 0
+		return [_have("sealed", "Get ready for tomorrow.", "A sealed cookie hides three fortunes, and you keep one of them. The first cookie is free.",
+				"Pick the cookie." if not held else "Press Crack it.", [p._sealed[0]] + ([p._go] if held else []), [p._sealed[0]] + ([p._go] if held else []))]
+	return [_tell("loop", "That was day 1 of 12.",
+			"Eat, grow, shop, and come back: every day asks for more. Buy something else if you like, or save your money, and then start day 2.", [p._go, p._bar.pill])]
+
+
+# --- Whenever it first comes up ---------------------------------------------------------------------------------------
+
+## The guided run may have ended before any of these, so the runs after it explain them as well.
+static func _later(main: Main, run: RunController) -> Array:
+	var s := run.s
+	var p := main.screen
+	var out: Array = []
+	if main.screen_name == "dawn" and s.curse() != Content.Curse.NONE:
+		out.append(_tell("curse", "Today is cursed.",
+				"Every third day one rule changes. The shop tells you which one the evening before, so you can get ready.", [p._curse]))
+	if main.screen_name == "shop" and Lesson.charms_open(s) and not s.shop_charms.is_empty():
+		var gift: bool = s.shop_charms[0].free and not s.shop_charms[0].sold
+		out.append(_tell("charms", "Charms work once.", "You can carry two. " + ("This clover is free, and gives one more send-back on a day you need it." if gift
+				else "Buy one here, and use it at the table when you need it."), [p._charms[0]] if gift else [p._charms]))
+	if main.screen_name == "shop" and Lesson.orders_open(s) and not s.order_done:
+		var in_rows: bool = p._orders[0].position.y == p._orders[1].position.y  # one below the other they leave no room for words
+		out.append(_tell("orders", "Special orders change the odds.", "One per visit, and they last. " + ("Extra spicy is free this time: 3 more Heat on one lucky number."
+				if s.free_order == Content.Order.EXTRA_SPICY else "They change your ticket, or the cookies in your bag."), [p._orders if in_rows else p._orders[0]]))
+	return out
 
 
 # --- Day 2 ------------------------------------------------------------------------------------------------------------
@@ -196,7 +213,7 @@ static func _second_day(t: Screen, run: RunController) -> Array:
 						[hits] + ([t._crack] if n > 0 else []), hits + [t._crack])]
 		1:
 			if s.boxed():
-				return [_tell("later", "%d waits for you." % Cookie.num(s.box), "Tap the box on any plate to crack what is inside, even tomorrow. While it is full you can swap it for a cookie on the plate.", [t._box])]
+				return [_tell("later", "%d waits for you." % Cookie.num(s.box), "Pick it on any plate and crack it, even tomorrow. While the box is full, you can swap it for a cookie on the plate.", [t._box])]
 		2:
 			if s.send_backs == Content.SEND_BACKS and run.can_send_back():
 				return [_have("send", "Nothing you want? Send it back.", "Three new cookies come instead, and your box stays as it is. You can do this three times a day.",

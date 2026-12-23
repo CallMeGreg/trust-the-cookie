@@ -171,6 +171,7 @@ func drill_the_box_is_a_question_with_its_own_answers() -> void:
 		await _settle()
 		_expect(Cookie.num(App.run.s.box) == (0 if how == "leaving" else 31), "%s left %d in the box" % [how, Cookie.num(App.run.s.box)])
 		_expect(App.run.s.phase == Phase.TABLE and App.run.s.meal.size() == 4, "%s did not bring the next plate" % how)
+		_expect(not main.screen._box.inviting, "the box still asks after %s" % how)
 
 
 func drill_the_fifth_crack_goes_straight_to_the_sum() -> void:
@@ -517,6 +518,85 @@ func drill_dragging_during_a_lesson() -> void:
 	_expect(not App.run.s.boxed() and main.guide.step.id == "two", "a cookie could be boxed before the box was explained")
 
 
+## Nothing may be asked for that cannot be paid, and only the free cookie has to be kept.
+func drill_the_first_shop_can_always_be_left() -> void:
+	await _go_to_lesson("loop")
+	await _do_as_told()
+	await _settle()
+	App.run.s.cash = 6
+	main.screen._refresh()
+	await tap(center(main.screen._sealed[1]))
+	await _settle()
+	await tap(center(button("Crack it")))
+	await _settle()
+	await tap(center(main.screen._cookie), 40)
+	await _settle()
+	await _settle()
+	_expect(not main.guide.busy(), "a cookie that was paid for brought lesson '%s'" % main.guide.step.get("id", ""))
+	await tap(center(button("Leave all three")))
+	await _settle()
+	_expect(main.screen_name == "shop" and App.run.s.fortunes.size() == 2, "the slips of a second cookie could not be left")
+	App.run.s.cash = 2
+	main.screen._refresh()
+	await tap(center(button("Fresh batch")))
+	await _settle()
+	_expect(App.run.s.restocks == 1 and not main.guide.busy(), "a fresh batch brought lesson '%s'" % main.guide.step.get("id", ""))
+	await tap(center(button("Start day 2")))
+	await _settle()
+	_expect(App.run.s.day == 2, "without money there is no way out of the first shop")
+
+
+## The guided run can end before charms, orders and curses come up.
+func drill_later_lessons_come_in_any_run() -> void:
+	for c: Array in [["shop", ["charms", "orders"]], ["dawn_curse", ["curse"]], ["shop", []]]:
+		var known: Dictionary = {} if c[0] != "shop" or not c[1].is_empty() else {"charms": true, "orders": true}
+		await _stage(c[0])
+		App.profile.heard = known
+		var order: Array = []
+		for i in 4:
+			await _settle()
+			if main.guide._shown:
+				order.append(main.guide.step.id)
+				_look("lesson '%s' in a normal run" % main.guide.step.id)
+				await _do_as_told()
+		_expect(order == c[1], "%s explained %s instead of %s" % [c[0], order, c[1]])
+	await _stage("shop")
+	App.profile.taught = false
+	App.profile.heard = {}
+	await _settle()
+	_expect(not main.guide.busy(), "someone who has not had the first lessons gets the later ones")
+
+
+func drill_choosing_a_slip_with_keys() -> void:
+	await _go_to_lesson("keep")
+	for c: Array in [[KEY_ENTER, 0], [KEY_DOWN, 1], [KEY_DOWN, 2], [KEY_DOWN, 0], [KEY_UP, 2]]:
+		await press_key(c[0])
+		await _settle()
+		_expect(main.screen._chosen == c[1], "%s picked slip %d instead of %d" % [OS.get_keycode_string(c[0]), main.screen._chosen, c[1]])
+	var wanted: int = App.run.s.slips[2]
+	await press_key(KEY_ENTER)
+	await _settle()
+	_expect(App.run.s.fortunes.has(wanted), "Enter did not keep the slip that was picked")
+
+
+func drill_every_lesson_fits_every_window() -> void:
+	for c: Array in [[Vector2i(750, 1334), 1], [Vector2i(750, 1334), 2], [Vector2i(1668, 2420), 2], [Vector2i(1440, 900), 1], [Vector2i(1280, 800), 2],
+			[Vector2i(1920, 1080), 2]]:
+		(view as SubViewport).size = c[0]
+		App.settings.values.text_size = c[1]
+		await _begin_lessons()
+		for step in LESSONS.size() * 2:
+			if App.profile.taught:
+				break
+			var id := await _next_lesson()
+			_look("%s, text size %d" % [c[0], c[1]])
+			if id != "":
+				await _do_as_told()
+				await frames(2)
+		_expect(App.profile.taught, "%s: the lessons did not end" % c[0])
+	App.settings.values.text_size = 0
+
+
 func drill_giving_up_the_first_run_brings_the_lessons_back() -> void:
 	await _go_to_lesson("factors")
 	await tap(center(main.screen._pause))
@@ -530,6 +610,20 @@ func drill_giving_up_the_first_run_brings_the_lessons_back() -> void:
 	_expect(main.screen_name == "how", "after giving up the first run the next one starts with " + main.screen_name)
 	await tap(center(button("Show me")))
 	_expect(await _next_lesson() == "target" and App.profile.heard.is_empty(), "the lessons did not start over")
+
+
+# --- Setting up a run -------------------------------------------------------------------------------------------------
+
+func drill_a_long_seed_has_room() -> void:
+	for text in 3:
+		App.settings.values.text_size = text
+		await _stage("ticket")
+		main.screen._set_seed("WWWW-WWWW-WWW")
+		await _settle()
+		var words := Draw.width(main.screen._curse.text, main.screen._curse.minimum_font_size, Style.Face.SANS)
+		_expect(main.screen._curse.position.x > main.screen._seed_label.get_rect().end.x, "text size %d: the seed runs into the curse" % text)
+		_expect(main.screen._curse.size.x >= words, "text size %d: no room for the curse next to a long seed" % text)
+	App.settings.values.text_size = 0
 
 
 # --- Mouse and keyboard -----------------------------------------------------------------------------------------------

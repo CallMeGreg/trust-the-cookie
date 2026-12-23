@@ -137,6 +137,8 @@ static func shop_run(first := false) -> RunController:
 static func stage(scene: String, main: Main) -> void:
 	App.profile = Profile.new(false)
 	App.profile.taught = true
+	for lesson: String in ["charms", "curse", "orders"]:
+		App.profile.heard[lesson] = true
 	App.run = null
 	match scene:
 		"title":

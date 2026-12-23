@@ -146,6 +146,9 @@ func _inspect_lesson(guide: Guide, found: PackedStringArray) -> void:
 			if c.position.y < lowest - 4.0 or c.position.y + tall > card.size.y - 2.0:
 				found.append("lesson '%s' does not fit its card" % id)
 			lowest = c.position.y + tall
+	var pause := main.screen.pause_button()
+	if pause and pause.get_global_rect().intersection(card).get_area() > pause.size.x * pause.size.y * 0.12:
+		found.append("lesson '%s' covers the pause button" % id)
 	for c: Control in guide.step.press:
 		if Coach.ready(c) and c.get_global_rect().intersection(card).get_area() > c.size.x * c.size.y * 0.12:
 			found.append("lesson '%s' covers what it asks for" % id)
