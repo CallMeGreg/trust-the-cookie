@@ -3,17 +3,21 @@ extends TextureRect
 ## A painting that fills its rectangle, with weather on top.
 
 const TICK := 1.0 / 12.0
+const SMOOTH := 1.0 / 24.0  # for slow light and thin steam, where twelve steps a second would show
 const NEON := Vector4(0.5885, 0.1006, 0.0911, 0.1133)  # the sign sits in the same place in all four weathers
 
 var focus := Vector2(0.5, 0.5)  # the point of the painting to keep in view
 var _mat := ShaderMaterial.new()
 var _clock := 0.0
 var _tick := 0.0
+var _beat := TICK
 var _storm := false
 var _moving := false
 var _neon := 0.0
 var _glow := 0.0
 var _next_flash := 4.0
+var _steam: Steam
+var _steam_at := Rect2()
 
 
 func _init(path := "") -> void:
@@ -45,9 +49,17 @@ static func diner(day: int) -> SceneArt:
 	return a
 
 
-func rainy_window(box: Vector4, amount := 0.8) -> void:
-	_param("rain_box", box)
-	_param("rain", amount)
+## The booth of the title screen: rain on the window, steam over the cup, light on the fortune. The painting's mask says where
+## the glass and the paper are; `steam` is the space over the coffee and `paper` runs from the cookie to the end of the slip.
+func booth(steam: Rect2, paper: Vector4) -> void:
+	_param("places", load(texture.resource_path.replace(".jpg", "_mask.png")))
+	_param("rain", 0.8)
+	_param("paper", paper)
+	_param("shimmer", 1.0)
+	_steam = Steam.new()
+	_steam_at = steam
+	add_child(_steam)
+	_beat = SMOOTH
 	_moving = true
 
 
@@ -78,16 +90,20 @@ func _fit() -> void:
 	var zoom := maxf(size.x / tex.x, size.y / tex.y)
 	var cover := size / (tex * zoom)
 	_param("cover", cover)
-	_param("shift", ((focus - Vector2(0.5, 0.5)) * (Vector2.ONE - cover)).clamp(-(Vector2.ONE - cover) / 2.0, (Vector2.ONE - cover) / 2.0))
+	var shift := ((focus - Vector2(0.5, 0.5)) * (Vector2.ONE - cover)).clamp(-(Vector2.ONE - cover) / 2.0, (Vector2.ONE - cover) / 2.0)
+	_param("shift", shift)
 	_param("aspect", tex.x / tex.y)
 	_param("box_size", size)
+	if _steam:
+		_steam.position = (_steam_at.position - Vector2(0.5, 0.5) - shift) / cover * size + size / 2.0
+		_steam.size = _steam_at.size / cover * size
 
 
 func _process(delta: float) -> void:
 	if not _moving or not is_visible_in_tree():
 		return
 	_tick += delta
-	if _tick < TICK:
+	if _tick < _beat:
 		return
 	_clock += _tick
 	_tick = 0.0
@@ -100,7 +116,7 @@ func _process(delta: float) -> void:
 	if _glow > 0.0:
 		_param("glow", _glow * (1.0 if still else 0.82 + 0.18 * sin(_clock * 1.6)))
 	if _storm and not still:
-		_next_flash -= TICK
+		_next_flash -= _beat
 		if _next_flash <= 0.0:
 			_next_flash = randf_range(7.0, 15.0)
 			Sfx.play_any("thunder", 2, -4.0, 0.06, randf_range(0.5, 1.4))

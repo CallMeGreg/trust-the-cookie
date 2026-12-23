@@ -3,8 +3,6 @@ extends Screen
 
 var _art: SceneArt
 var _logo := Style.label("", 58, Style.Face.SERIF_BOLD, Color("fff3dc"))
-var _kind := Style.label("A NUMBER-BUILDING ROGUELIKE", 11.5, Style.Face.BOLD, Style.GOLD)
-var _line := Style.label("Crack one. Box one. Leave the rest.", 16, Style.Face.ITALIC, Style.CREAM)
 var _buttons: Array[GameButton] = []
 var _version := Style.label("", 11.5, Style.Face.SANS, Color(Style.CREAM_SOFT, 0.7), HORIZONTAL_ALIGNMENT_CENTER)
 var _built_wide := false
@@ -19,17 +17,8 @@ func build() -> void:
 	_logo.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
 	_logo.add_theme_constant_override("shadow_offset_y", 3)
 	_logo.add_theme_constant_override("line_spacing", -12)
-	var spaced := FontVariation.new()
-	spaced.base_font = Style.font(Style.Face.BOLD)
-	spaced.spacing_glyph = 2
-	_kind.add_theme_font_override("font", spaced)
-	for l: Label in [_kind, _line]:  # they can cross the box or the window
-		l.add_theme_color_override("font_shadow_color", Color(0.05, 0.02, 0.01, 0.5))
-		l.add_theme_constant_override("shadow_outline_size", 9)
-		l.add_theme_constant_override("shadow_offset_x", 0)
-		l.add_theme_constant_override("shadow_offset_y", 0)
-	for c: Control in [_logo, _kind, _line, _version]:
-		add_child(c)
+	add_child(_logo)
+	add_child(_version)
 	_version.text = "Cookie Test · v%s" % ProjectSettings.get_setting("application/config/version") if App.is_playtest() else ""
 	if App.has_run():
 		var s := App.run.s
@@ -62,13 +51,13 @@ func _make_art() -> void:
 	if wide:
 		_art = SceneArt.new("title_landscape.jpg")
 		_art.focus = Vector2(0.6, 0.5)
-		_art.rainy_window(Vector4(0.72, 0.0, 0.28, 0.3))
+		_art.booth(Rect2(0.845, 0.2, 0.135, 0.33), Vector4(0.655, 0.69, 0.75, 0.6))
 		_art.glow_at(Vector4(0.655, 0.565, 0.11, 0.15), 0.22)
 		_art.fade(0.25, 0.0, 0.0)
 	else:
 		_art = SceneArt.new("title_portrait.jpg")
 		_art.focus = Vector2(0.5, 0.52)
-		_art.rainy_window(Vector4(0.67, 0.25, 0.33, 0.185))
+		_art.booth(Rect2(0.755, 0.375, 0.235, 0.175), Vector4(0.415, 0.645, 0.585, 0.59))
 		_art.glow_at(Vector4(0.44, 0.56, 0.19, 0.08), 0.22)
 		_art.fade(0.0, 0.35, 0.6)
 	add_child(_art)
@@ -91,14 +80,10 @@ func arrange() -> void:
 		_logo.text = "Trust the\nCookie"
 		_logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_logo.add_theme_font_size_override("font_size", 84)
-		_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var block := 190.0 + 34.0 + 56.0 + _buttons.size() * (h + 10.0)
+		var block := 190.0 + 40.0 + _buttons.size() * (h + 10.0)
 		var y := (size.y - block) / 2.0
 		put(_logo, x, y, 600, 190)
-		put(_kind, x + 4, y + 206, 500, 20)
-		put(_line, x + 4, y + 230, 500, 26)
-		y += 190.0 + 94.0
+		y += 190.0 + 40.0
 		for b in _buttons:
 			put(b, x, y, w, h)
 			y += h + 10.0
@@ -108,12 +93,8 @@ func arrange() -> void:
 	_logo.text = "Trust the\nCookie"
 	_logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_logo.add_theme_font_size_override("font_size", 60)
-	_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var top := area.position.y + area.size.y * lerpf(0.075, 0.03, squat)
+	var top := area.position.y + area.size.y * lerpf(0.09, 0.03, squat)
 	put(_logo, 0, top, size.x, 140)
-	put(_kind, 0, top + 152, size.x, 20)
-	put(_line, 0, top + 175, size.x, 24)
 	var x := area.position.x + 10.0
 	var w := area.size.x - 20.0
 	var y := area.end.y - h - 4.0
@@ -137,8 +118,6 @@ func enter() -> void:
 	Sfx.music("title")
 	Sfx.set_beds({"amb_rain_window": -3.0})
 	Juice.arrive(_logo, Vector2(0, 14), 0.1, 0.7)
-	Juice.arrive(_kind, Vector2(0, 8), 0.3, 0.5)
-	Juice.arrive(_line, Vector2(0, 8), 0.4, 0.5)
 	for i in _buttons.size():
 		Juice.arrive(_buttons[i], Vector2(0, 16), 0.3 + i * 0.06, 0.4)
 

@@ -13,10 +13,11 @@ Made on December 22, 2026 by an AI agent (GitHub Copilot) for `game/assets/scene
 | `diner_rain.jpg` | Repaint of `art/scenes/diner_exterior.png` | `scenes_diner.py`: two figure-like shapes on the far pavement replaced with wall and hedge |
 | `diner_fog.jpg` | Repaint of the rain painting, then one edit pass | `scenes_diner.py`: aligned to the rain painting; near street lamp raised and enlarged, with its head taken from the rain painting |
 | `diner_storm.jpg`, `diner_clear.jpg` | Repaints of the rain painting | `scenes_diner.py`: aligned to the rain painting; same far-pavement repair |
-| `title_landscape.jpg`, `victory_landscape.jpg` | Recompositions of `key_art.png` and `victory_dawn.png` | Saved as JPEG, otherwise unchanged |
-| `title_portrait.jpg`, `victory_portrait.jpg` | The approved painting in the middle, a generated extension above and below | `scenes_portrait.py`: aligned, tone-matched, joined along hidden seams, enlarged 1.18x, grain; the title is also darkened at top and bottom |
+| `title_landscape.jpg`, `victory_landscape.jpg` | Recompositions of `key_art.png` and `victory_dawn.png` | Saved as JPEG; from the title `scenes_title.py` then removed the painted steam, which the game draws in motion |
+| `title_portrait.jpg`, `victory_portrait.jpg` | The approved painting in the middle, a generated extension above and below | `scenes_portrait.py`: aligned, tone-matched, joined along hidden seams, enlarged 1.18x, grain; the title is also darkened at top and bottom, and `scenes_title.py` removed its painted steam |
+| `title_*_mask.png` | None | Outlines of the window glass and the fortune, written in `scenes_title.py` |
 | `icon_1024.png`, `icon_macos_1024.png`, `icon.ico`, `icon_foreground_432.png`, `icon_background_432.png` | Cookie and burgundy ground | `scenes_icons.py`: composited; glow, rim light and shadow added; masks and sizes |
-| `icon_test_*` (except monochrome) | Same cookie, ivory paper ground | `scenes_icons.py`: composited; the hazard tape is drawn by script, replacing the generated one |
+| `icon_test_*` (except monochrome) | Same cookie, ivory paper ground | `scenes_icons.py`: composited; the tape in the corner of the generated ground is replaced with plain paper |
 | `boot_mark.png`, `icon_monochrome_432.png`, `icon_test_monochrome_432.png` | None | Vector outlines written in `scenes_icons.py`, following the painted cookie |
 | `manifest.json` | None | `scenes_manifest.py` |
 
@@ -30,6 +31,8 @@ python tools/art/scenes_table.py art/scenes/table_top.png $RAW/image-672a16274c0
 python tools/art/scenes_light.py art/scenes/table_top.png $SCENES
 python tools/art/scenes_diner.py $RAW/image-c2028c853ca6e7ea.png $RAW/image-85e593b20da76018.png $RAW/image-e3cbd6499941d092.png $RAW/image-87bddda2f12c4f2b.png $SCENES
 python tools/art/scenes_portrait.py title art/scenes/key_art.png $RAW/image-a6e90e32586dffe1.png $RAW/image-cab475ab9cbd15d5.png $SCENES/title_portrait.jpg
+python tools/art/scenes_title.py portrait $SCENES/title_portrait.jpg $SCENES/title_portrait.jpg $SCENES/title_portrait_mask.png
+python tools/art/scenes_title.py landscape $SCENES/title_landscape.jpg $SCENES/title_landscape.jpg $SCENES/title_landscape_mask.png
 python tools/art/scenes_portrait.py victory art/scenes/victory_dawn.png $RAW/image-44ffe85f6344c29e.png $RAW/image-5f61445fd92327fe.png $SCENES/victory_portrait.jpg
 python tools/art/scenes_icons.py $RAW/image-bc3fa6c3b87ffa87.png $RAW/image-2e132e21b896f568.png $RAW/image-fca9d27acd0145a9.png $ICONS
 python tools/art/scenes_manifest.py $SCENES $ICONS

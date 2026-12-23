@@ -2,8 +2,6 @@ class_name Dressing
 extends Control
 ## Things left lying on the table around the quieter screens: a mug, napkins, the sugar, a pen. Purely for company.
 
-const TICK := 1.0 / 12.0
-
 ## screen -> [sprite, anchor, offset of its center, width, rotation]
 const WIDE := {
 	"ticket": [["pen", Vector2(0, 1), Vector2(230, -72), 250.0, 0.1], ["mug", Vector2(1, 1), Vector2(-150, -84), 176.0, 0.0]],
@@ -18,11 +16,6 @@ const TALL := {
 	"first_fortune": [["mug", Vector2(1, 1), Vector2(-92, -168), 128.0, 0.0]],
 }
 
-var _steam: ColorRect
-var _material: ShaderMaterial
-var _clock := 0.0
-var _tick := 0.0
-
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -31,7 +24,6 @@ func _init() -> void:
 func dress(screen: String, area: Vector2, wide: bool, room: float) -> void:
 	for c in get_children():
 		c.queue_free()
-	_steam = null
 	size = area
 	for item: Array in (WIDE if wide else TALL).get(screen, []):
 		if not wide and room < 700.0:
@@ -52,22 +44,7 @@ func dress(screen: String, area: Vector2, wide: bool, room: float) -> void:
 
 
 func _add_steam(rim: Vector2, w: float) -> void:
-	_steam = ColorRect.new()
-	_steam.mouse_filter = MOUSE_FILTER_IGNORE
-	_material = ShaderMaterial.new()
-	_material.shader = load("res://shaders/steam.gdshader")
-	_material.set_shader_parameter("noise", Style.texture("ui/noise_soft.png"))
-	_steam.material = _material
-	_steam.size = Vector2(w * 0.8, w * 1.0)
-	_steam.position = rim - Vector2(w * 0.4, w * 0.86)
-	add_child(_steam)
-
-
-func _process(delta: float) -> void:
-	if _steam == null or Juice.calm():
-		return
-	_tick += delta
-	if _tick >= TICK:
-		_clock += _tick
-		_tick = 0.0
-		_material.set_shader_parameter("t", _clock)
+	var steam := Steam.new()
+	steam.size = Vector2(w * 0.95, w * 1.1)
+	steam.position = rim - Vector2(w * 0.475, w * 0.96)
+	add_child(steam)
