@@ -15,7 +15,7 @@ func build() -> void:
 	var c := TicketScreenChoice
 	if c.seed_text == "":
 		c.seed_text = App.new_seed()
-	var offer := RunController.offer(c.seed_text, c.seat)
+	var offer := RunController.offer(c.seed_text)
 	_fortunes = offer.fortunes
 	var preview := RunState.new()
 	preview.ticket.assign(offer.tickets[c.shape])
@@ -55,7 +55,8 @@ func _mark(i: int) -> void:
 
 func _choose(i: int) -> void:
 	if _chosen == i:
-		_start()
+		Sfx.play("deselect")
+		_mark(-1)
 		return
 	_mark(i)
 	Haptics.tap(Haptics.Tap.SELECT)

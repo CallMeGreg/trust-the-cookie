@@ -24,14 +24,14 @@ func _init(state: RunState) -> void:
 
 # --- Starting a run ---------------------------------------------------------------------------------------------------
 
-## What a new run offers: one ticket of each shape, three Common fortunes and the first curse. Depends only on the seed.
-static func offer(seed_text: String, seat: int) -> Dictionary:
+## What a new run offers: one ticket of each shape and three Common fortunes. Depends only on the seed.
+static func offer(seed_text: String) -> Dictionary:
 	var seed_value := RngStream.hash_text(seed_text)
 	var tickets: Array = []
 	for shape in Content.shapes.size():
 		tickets.append(make_ticket(shape, RngStream.new(seed_value, 0, Stream.TICKET, shape)))
 	var fortunes := pick_fortunes(Content.Rarity.COMMON, 3, [], seed_value, 0, Stream.FIRST_FORTUNE, 0)
-	return {"tickets": tickets, "fortunes": fortunes, "curse": roll_curses(seed_value, seat)[3]}
+	return {"tickets": tickets, "fortunes": fortunes}
 
 
 static func begin(seed_text: String, seat: int, shape: int, fortune: int) -> RunController:
@@ -41,7 +41,7 @@ static func begin(seed_text: String, seat: int, shape: int, fortune: int) -> Run
 	st.seat = seat
 	st.shape = shape
 	st.curses = roll_curses(st.seed_value, seat)
-	st.ticket.assign(offer(seed_text, seat).tickets[shape])
+	st.ticket.assign(offer(seed_text).tickets[shape])
 	if shape == Content.Shape.SCATTER:
 		st.cash += Content.SCATTER_CASH
 	return _open(st, fortune)

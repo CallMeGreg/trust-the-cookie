@@ -7,7 +7,7 @@ const F := Content.Fortune
 
 
 func new_run(seed_text := "TEST-01", seat := 1, shape := 0) -> RunController:
-	return RunController.begin(seed_text, seat, shape, RunController.offer(seed_text, seat).fortunes[0])
+	return RunController.begin(seed_text, seat, shape, RunController.offer(seed_text).fortunes[0])
 
 
 func with_curse(q: int, day := 6) -> RunController:
@@ -112,7 +112,7 @@ func test_tickets() -> void:
 func test_offer_is_pure_and_curses_never_repeat() -> void:
 	for i in 200:
 		var text := "SEED-%d" % i
-		same(RunController.offer(text, 1), RunController.offer(text, 1), "offer")
+		same(RunController.offer(text), RunController.offer(text), "offer")
 		var c := RunController.roll_curses(RngStream.hash_text(text), 1)
 		check(c[3] != c[6] and Content.MINOR_CURSES.has(c[3]) and Content.MINOR_CURSES.has(c[6]), "minor curses")
 		check(Content.MAJOR_CURSES.has(c[9]) and Content.FINALE_CURSES.has(c[12]), "major and finale")

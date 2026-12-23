@@ -30,7 +30,7 @@ func build() -> void:
 	_bar.add_pill(Pill.new(Style.money(s.cash), Color(0.05, 0.015, 0.01, 0.7), Style.CREAM, 14.0, Color(Style.GOLD, 0.5)))
 	_target.text = Style.number(s.target)
 	_label.text = "Today's target" if not wide else "Day %d · today's target" % s.day
-	_facts = [FactBox.new("Up to", "%d meals" % s.meals_max), FactBox.new("Send-backs", str(s.send_backs))]
+	_facts = [FactBox.new("Meals", str(s.meals_max)), FactBox.new("Send-backs", str(s.send_backs))]
 	if Lesson.box_open(s):
 		_facts.append(FactBox.new("To-Go Box", str(Cookie.num(s.box)) + " inside" if s.boxed() else "empty"))
 	for c: Control in [_bar, _label, _target, _next, _go]:
@@ -47,7 +47,7 @@ func build() -> void:
 	var next_day := s.next_cursed_day()
 	_next.visible = next_day > 0 and (next_day - s.day <= 3)
 	if _next.visible:
-		_next.right = "Day %d · %s" % [next_day, Content.curses[s.curses[next_day]].name]
+		_next.right = "Day %d" % next_day
 	_next.ink = Style.CREAM_SOFT
 	_next.rule = Color.TRANSPARENT
 	_go.pressed.connect(_sit)

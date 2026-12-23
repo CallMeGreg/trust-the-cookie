@@ -10,7 +10,7 @@ var _seat_button := GameButton.new("", GameButton.Look.DARK)
 var _cards: Array[TicketCard] = []
 var _seed_label := Style.label("", 14, Style.Face.SANS, Style.CREAM_SOFT)
 var _seed_button := GameButton.Glyph.new("edit", "Change the seed")
-var _curse := Rich.new(14.0, Style.CREAM_SOFT)
+var _curse := Style.fitted("Next curse: Day %d" % Content.CURSED_DAYS[0], 14, 10, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
 var _take := GameButton.new("Take this ticket", GameButton.Look.PRIMARY)
 var _offer := {}
 var _chosen := 0
@@ -40,13 +40,12 @@ func build() -> void:
 
 
 func _refresh() -> void:
-	_offer = RunController.offer(seed_text, seat)
+	_offer = RunController.offer(seed_text)
 	for i in 3:
 		_cards[i].show_ticket(Content.shapes[i], _offer.tickets[i], i == _chosen)
 	_seat_button.set_text_pair("Seat: %s" % Content.seats[seat - 1].name)
 	_seed_label.text = "Seed  %s" % seed_text
-	var c := Content.curses[_offer.curse]
-	_curse.say("Day 3 brings [b]%s[/b]: %s." % [c.name, c.brief])
+	_place_seed(_seed_label.position)
 
 
 func keep() -> Dictionary:
@@ -94,20 +93,26 @@ func arrange() -> void:
 		for i in 3:
 			put(_cards[i], x + i * (cw + 20.0), y, cw, 230)
 		y += 230.0 + 30.0
-		put(_seed_label, x, y, 200, 44)
-		put(_seed_button, x + 8.0 + Draw.width(_seed_label.text, Style.px(14), Style.Face.SANS), y, 44, 44)
-		put(_curse, x + 220.0, y, w - 220.0 - 270.0, 44)
+		_place_seed(Vector2(x, y - 2.0))
+		put(_curse, x + w - 480.0, y - 2.0, 200, 50)
 		put(_take, x + w - 250.0, y - 4.0, 250, 54)
 		return
 	var bottom := area.end.y - 54.0
 	put(_take, x, bottom, w, 54)
-	put(_seed_label, x + 2.0, bottom - 48.0, 200, 40)
-	put(_seed_button, x + 8.0 + Draw.width(_seed_label.text, Style.px(14), Style.Face.SANS), bottom - 50.0, 44, 44)
-	put(_curse, x + 2.0, bottom - 90.0, w - 4.0, 40)
-	var room := bottom - 96.0 - y
-	var ch := minf((room - 20.0) / 3.0, 158.0)
+	_place_seed(Vector2(x + 2.0, bottom - 56.0))
+	var end := _seed_button.position.x + 44.0
+	put(_curse, end, bottom - 56.0, x + w - 2.0 - end, 50)
+	var room := bottom - 60.0 - y
+	var ch := minf((room - 20.0) / 3.0, 158.0 * minf(App.settings.text_scale(), 1.3))
 	for i in 3:
 		put(_cards[i], x, y + i * (ch + 10.0), w, ch)
+
+
+## The pencil belongs to the seed: on the same line, right behind its last letter.
+func _place_seed(at: Vector2) -> void:
+	var end := at.x + Draw.width(_seed_label.text, Style.px(14), Style.Face.SANS)
+	put(_seed_label, at.x, at.y, end - at.x + 4.0, 50)
+	put(_seed_button, end - 6.0, at.y, 50, 50)  # the picture is smaller than what can be tapped
 
 
 func enter() -> void:
