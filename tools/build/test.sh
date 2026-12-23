@@ -37,5 +37,5 @@ run '^drills: [1-9][0-9]* passed, 0 failed' --quit-after 60000 --fixed-fps 60 re
 say "Playing"
 run '^ui bot: ok' --quit-after 200000 --fixed-fps 60 res://tests/ui_bot.tscn -- --no-save --runs=4 --easy
 run '^ui bot: ok' --quit-after 200000 --fixed-fps 60 res://tests/ui_bot.tscn -- --no-save --runs=2 --easy --wide --pad
-# --easy also fills the wallet. Without it the bot runs out of money, here on the smallest screen with the largest text.
-run '^ui bot: ok' --quit-after 200000 --fixed-fps 60 res://tests/ui_bot.tscn -- --no-save --runs=2 --size=750x1334 --text=2
+# --easy also fills the wallet. A bot that spends all it has finds dead ends, here on the smallest screen with the largest text.
+run '^ui bot: ok' --quit-after 200000 --fixed-fps 60 res://tests/ui_bot.tscn -- --no-save --runs=6 --spend --steps=700 --size=750x1334 --text=2
