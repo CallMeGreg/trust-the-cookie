@@ -1,10 +1,11 @@
 extends UiDriver
 ## Plays whole runs through the real interface with real input events. Fails on any engine error, if the game gets stuck, if a
 ## second tap on a button does anything, if turning the device changes more than the layout, or if text or buttons collide:
-##   godot --headless --fixed-fps 60 --path game res://tests/ui_bot.tscn -- --no-save [--runs=6] [--wide] [--easy] [--spend] [--pad] [--steps=2500] [--text=2] [--size=750x1334]
+##   godot --headless --fixed-fps 60 --path game res://tests/ui_bot.tscn -- --no-save [--runs=6] [--wide] [--easy] [--spend] [--pad] [--steps=2500] [--text=2] [--size=750x1334] [--seed=1]
 ## Runs alternate between touches and a mouse, and between normal and fast speed.
 ## --easy lowers every target and fills the wallet, so runs reach the late days, full slots and the win screen.
 ## --spend stays in the shops until the money is gone, to find out whether a poor player can still get everywhere.
+## The same seed always plays the same, so that a problem can be looked at again; another one looks somewhere else.
 ## --pad uses nothing but gamepad buttons. --live plays in the real window, to watch it or to run it on a phone.
 
 const Phase := RunState.Phase
@@ -43,11 +44,14 @@ func _ready() -> void:
 			live = true
 		elif a.begins_with("--text="):
 			App.settings.values.text_size = a.trim_prefix("--text=").to_int()
+		elif a.begins_with("--seed="):
+			rng = RngStream.new(a.trim_prefix("--seed=").to_int())
 		elif a.begins_with("--size="):
 			var side := a.trim_prefix("--size=").split("x")
 			size = Vector2i(side[0].to_int(), side[1].to_int())
 	if size == Vector2i.ZERO:
 		size = TABLET if wide else PHONE
+	seed(rng.below(1 << 30))  # new runs get their seeds from here
 	await open(size, live)
 	for i in runs:
 		await _play(i)
@@ -112,6 +116,8 @@ func _play(i: int) -> void:
 
 ## Picks something visible that can be pressed and presses it.
 func _act() -> void:
+	if idle > 100:
+		await frames(20)  # the same press shortly after a change is taken for the second half of a double one
 	if pad:
 		await _press_pad()
 		return
@@ -132,7 +138,7 @@ func _act() -> void:
 	last_action = "%s on %s" % [pick[1], main.screen_name]
 	var hold := 1
 	if pick[0] is BigCookie:
-		hold = 12
+		hold = 40  # until it breaks
 	var at: Vector2 = pick[0].get_global_transform() * (pick[0].size / 2.0)
 	var on_button: bool = pick[0] is Button and not main._moving  # nothing listens while the curtain is down
 	var before := _state()
