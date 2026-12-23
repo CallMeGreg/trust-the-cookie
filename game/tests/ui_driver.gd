@@ -159,7 +159,7 @@ func _inspect(node: Node, found: PackedStringArray) -> void:
 	for c in node.get_children():
 		if not c is Control or not c.visible or c.is_queued_for_deletion():
 			continue
-		if c is GameButton or c is CharmPanel:
+		if c is GameButton or c is CharmPanel or c is FortuneSlip:
 			for other in solid:
 				var shared := (other as Control).get_rect().intersection(c.get_rect())
 				if shared.size.x > 1.5 and shared.size.y > 1.5:
@@ -187,7 +187,7 @@ func _inspect_label(l: Label, card: Node, found: PackedStringArray) -> void:
 
 
 static func _words(c: Control) -> String:
-	return c.title.text if c is GameButton else "the charm panel"
+	return c.title.text if c is GameButton else (c._name.text if c is FortuneSlip else "the charm panel")
 
 
 ## The first visible button whose label starts with `text`, on the open sheet or else on the screen.

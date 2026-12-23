@@ -95,10 +95,7 @@ func arrange() -> void:
 			put(_slips[i], x + i * (cw + 20.0), y, cw, 150)
 		put(_go, x + w - 250.0, y + 182.0, 250, 54)
 		return
-	for i in 3:
-		var h := _slips[i].natural_height(w) + 6.0
-		put(_slips[i], x, y, w, h)
-		y += h + 12.0
+	FortuneSlip.stack(_slips, x, y, w, area.end.y - 54.0 - 10.0, 12.0)
 	put(_go, x, area.end.y - 54.0, w, 54)
 
 

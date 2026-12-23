@@ -92,6 +92,20 @@ func natural_height(width: float) -> float:
 	return maxf(14.0 + _fit_name(width) + 4.0 + lines + 14.0, 74.0)
 
 
+## Large slips below each other, from `y` down to `end` at most: long ones get smaller before they cover what comes after them.
+## Returns where the next thing could go.
+static func stack(slips: Array[FortuneSlip], x: float, y: float, width: float, end: float, gap: float) -> float:
+	var tall := 0.0
+	for f in slips:
+		tall += f.natural_height(width) + 6.0
+	var k := minf((end - y - gap * (slips.size() - 1)) / maxf(tall, 1.0), 1.0)
+	for f in slips:
+		f.position = Vector2(x, y)
+		f.size = Vector2(width, (f.natural_height(width) + 6.0) * k)
+		y += f.size.y + gap
+	return y
+
+
 func _stamp_size() -> float:
 	return clampf(size.y * 0.4, 20.0, 30.0) if mode == Mode.SMALL else 46.0
 

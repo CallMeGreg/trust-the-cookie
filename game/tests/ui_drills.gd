@@ -683,7 +683,21 @@ func drill_every_fortune_can_be_read() -> void:
 	var all := range(Content.fortunes.size())
 	for text in 3:
 		App.settings.values.text_size = text
-		for way: String in ["upright", "sideways"]:
+		for way: String in ["upright", "sideways", "small"]:
+			if way == "small":
+				(view as SubViewport).size = Vector2i(750, 1334)
+				await frames(3)
+			for first: int in all:
+				await Staging.stage("first_fortune", main)
+				for i in 3:
+					main.screen._slips[i].show_fortune(all[(first + i) % all.size()])
+				main.screen.arrange()
+				_look("first fortune %s, text size %d" % [way, text])
+				await Staging.stage("slips", main)
+				App.run.s.slips.assign([first, all[(first + 1) % all.size()], all[(first + 2) % all.size()]])
+				main._swap("slips", false)
+				_open_and_choose()
+				_look("slips %s, text size %d" % [way, text])
 			for scene: String in ["shop", "table", "slips"]:
 				for first in range(0, all.size(), 5):
 					await Staging.stage(scene, main)
@@ -701,8 +715,11 @@ func drill_every_fortune_can_be_read() -> void:
 					for f: int in all:
 						main.screen._slip.show_slip(f, 7, false, true)
 						_look("open slip %s, text size %d" % [way, text])
-			turn()
-			await frames(3)
+			if way != "small":
+				turn()
+				await frames(3)
+		(view as SubViewport).size = PHONE
+		await frames(3)
 	App.settings.values.text_size = 0
 
 

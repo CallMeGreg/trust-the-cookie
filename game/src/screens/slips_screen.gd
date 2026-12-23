@@ -162,17 +162,16 @@ func arrange() -> void:
 	for f in _slips:
 		heights += f.natural_height(w) + 6.0 + 10.0
 	var owned_h := 60.0 + 12.0
-	var room := bottom - y - 44.0 - heights - owned_h - 10.0
-	var h := clampf(room, 130.0, 300.0) if open else area.size.y * 0.62
+	var h := area.size.y * 0.62
+	if open:
+		var room := bottom - y - 50.0 - heights
+		h = clampf(room - owned_h, clampf(room, 64.0, 130.0), 300.0)
 	put(_cookie, x, y, w, h)
 	put(_hint, x, y + h + 4.0, w, 28)
 	y += h + 6.0
 	put(_title, x, y, w, 40)
 	y += 44.0
-	for f in _slips:
-		var fh := f.natural_height(w) + 6.0
-		put(f, x, y, w, fh)
-		y += fh + 10.0
+	y = FortuneSlip.stack(_slips, x, y, w, bottom - 10.0, 10.0)
 	var cell := (w - 24.0) / 5.0
 	for i in _owned.size():
 		put(_owned[i], x + i * (cell + 6.0), bottom - owned_h, cell, 60.0)
