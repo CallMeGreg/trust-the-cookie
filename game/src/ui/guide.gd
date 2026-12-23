@@ -19,7 +19,10 @@ var _text := Style.paragraph("", 15, Style.Face.SANS, Style.CREAM_SOFT)
 var _ask := Style.paragraph("", 15.5, Style.Face.BLACK, Style.GOLD_LIGHT)
 var _next := GameButton.new("Next", GameButton.Look.PRIMARY)
 var _holes: Array[Rect2] = []
-var _shown := false
+var _shown := false:
+	set(on):
+		_shown = on
+		_card.visible = on  # its button can be pressed wherever it is, so it is only there with a lesson
 var _waited := 0.0
 var _clock := 0.0
 var _tick := 0.0
@@ -34,6 +37,7 @@ func _init() -> void:
 	_shade.material = _mat
 	_shade.mouse_filter = MOUSE_FILTER_IGNORE
 	_card.mouse_filter = MOUSE_FILTER_IGNORE
+	_card.visible = false
 	add_child(_shade)
 	add_child(_card)
 	for c: Control in [_title, _text, _ask, _next]:
@@ -97,9 +101,10 @@ func _change(next: Dictionary) -> void:
 	if _shown:
 		_shown = false
 		_fade_to(0.0)
-		_card.visible = false
 		if main.screen:
 			main.screen.hush(false)
+	elif not busy() and not (_fade and _fade.is_running()):
+		visible = false  # it was over before it was shown
 	if busy():
 		visible = true
 
@@ -107,7 +112,6 @@ func _change(next: Dictionary) -> void:
 func _appear() -> void:
 	_shown = true
 	visible = true
-	_card.visible = true
 	for c: Variant in step.show:
 		_bring_into_view(c)
 	main.screen.hush(true)

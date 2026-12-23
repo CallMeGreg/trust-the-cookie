@@ -493,6 +493,35 @@ func drill_a_lesson_survives_interruptions() -> void:
 			_look("after %s, lesson '%s'" % [what, id])
 
 
+## The first lesson after a launch has not been on the screen yet when someone is quick.
+func drill_pausing_before_the_first_lesson() -> void:
+	for scene: String in ["title_new", "shop"]:
+		await restart()
+		await _stage(scene)
+		App.profile.heard = {}
+		if scene == "title_new":
+			await tap(center(button("Take a seat")))
+			await _settle()
+			await tap(center(button("Show me")))
+		else:
+			main._swap("shop", true)
+		for i in 200:
+			if main.guide.busy() and not main.guide._shown and not main._moving:
+				break
+			await frames(1)
+		_expect(main.guide.busy() and not main.guide._shown, "%s: the drill was too late" % scene)
+		_expect(not main.guide._next.is_visible_in_tree(), "%s: a button without a lesson is on the screen" % scene)
+		var here := main.screen_name
+		await tap(center(main.screen.pause_button()))
+		await _settle()
+		_expect(main.sheet is PauseSheet, "%s: no menu before the first lesson" % scene)
+		await tap(center(button("Settings")))
+		await _settle()
+		await tap(center(main.screen._bar._back))
+		await _settle()
+		_expect(main.screen_name == here, "%s: there is no way back from the settings" % scene)
+
+
 func drill_double_tap_on_next_reads_one_lesson() -> void:
 	for pair: Array in [["plate", "ticket"], ["factors", "miss"], ["patterns", "gap"]]:
 		await _go_to_lesson(pair[0])

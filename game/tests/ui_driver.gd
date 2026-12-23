@@ -45,6 +45,15 @@ func open(size: Vector2i, live := false) -> void:
 	await frames(2)
 
 
+## Starts the app again. The run and the profile are still there, as if they had been read from their files.
+func restart() -> void:
+	main.queue_free()
+	await frames(2)
+	main = load("res://main.tscn").instantiate()
+	view.add_child(main)
+	await frames(2)
+
+
 ## Puts everything away first, so that whatever the engine reports as leaked is a real leak.
 func close(code: int) -> void:
 	App.run = null
