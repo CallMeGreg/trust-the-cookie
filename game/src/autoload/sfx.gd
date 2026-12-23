@@ -21,6 +21,7 @@ var _music_name := ""
 var _layers := {}
 var _beds := {}  # ambience name -> player
 var _roll := AudioStreamPlayer.new()
+var _squeeze := AudioStreamPlayer.new()
 var _gains := {}
 var _hushed := false
 var _cue := 0  # delayed sounds belong to a cue; skipping ahead drops the ones still waiting
@@ -39,8 +40,9 @@ func _ready() -> void:
 	for p: AudioStreamPlayer in [_music, _music_old]:
 		p.bus = &"Music"
 		add_child(p)
-	_roll.bus = &"Effects"
-	add_child(_roll)
+	for p: AudioStreamPlayer in [_roll, _squeeze]:
+		p.bus = &"Effects"
+		add_child(p)
 	var limiter := AudioEffectHardLimiter.new()
 	limiter.ceiling_db = -1.0
 	AudioServer.add_bus_effect(0, limiter)
@@ -88,9 +90,10 @@ func _stream(name: String, loop := false) -> AudioStream:
 				break
 		if s is AudioStreamOggVorbis:
 			s.loop = loop
-		elif s is AudioStreamWAV and loop:
-			s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			s.loop_end = int(s.get_length() * s.mix_rate)
+		elif s is AudioStreamWAV:  # whatever loop points the file itself brings along
+			s.loop_mode = AudioStreamWAV.LOOP_FORWARD if loop else AudioStreamWAV.LOOP_DISABLED
+			if loop:
+				s.loop_end = int(s.get_length() * s.mix_rate)
 		_streams[name] = s
 	return _streams[name]
 
@@ -143,14 +146,24 @@ func crack(index: int, hit: bool) -> void:
 	_hushed = was
 
 
+## The total counting up.
 func roll(on: bool) -> void:
-	if on:
-		_roll.stream = _stream("count_loop", true)
-		_roll.volume_db = float(_gains.get("count_loop", 0.0))
-		if _roll.stream:
-			_roll.play()
-	else:
-		_roll.stop()
+	_sustain(_roll, "count_loop", on, true)
+
+
+## A sealed cookie under strain: once, and only for as long as it is held.
+func squeeze(on: bool) -> void:
+	_sustain(_squeeze, "big_crack_build", on, false)
+
+
+func _sustain(p: AudioStreamPlayer, name: String, on: bool, loop: bool) -> void:
+	if not on:
+		p.stop()
+		return
+	p.stream = _stream(name, loop)
+	p.volume_db = _gain(name)
+	if p.stream:
+		p.play()
 
 
 # --- Music ------------------------------------------------------------------------------------------------------------

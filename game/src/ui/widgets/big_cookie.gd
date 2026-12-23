@@ -45,6 +45,7 @@ func _init(rarity_: int) -> void:
 	_right.visible = false
 	set_process(false)
 	resized.connect(_place)
+	tree_exiting.connect(_let_go)
 
 
 func _place() -> void:
@@ -89,11 +90,12 @@ func _gui_input(event: InputEvent) -> void:
 			_held = true
 			_from = event.position
 			set_process(true)
-			Sfx.play("big_crack_build")
 			if App.settings.fast() or Juice.calm():
 				snap()
+			else:
+				Sfx.squeeze(true)
 		else:
-			_held = false
+			_let_go()
 		accept_event()
 	elif event is InputEventMouseMotion and _held:
 		_strain = maxf(_strain, clampf(event.position.distance_to(_from) / (size.x * 0.38), 0.0, 1.0))
@@ -103,6 +105,12 @@ func _gui_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_accept"):
 		snap()
 		accept_event()
+
+
+func _let_go() -> void:
+	if _held:
+		_held = false
+		Sfx.squeeze(false)
 
 
 func _process(delta: float) -> void:
@@ -121,6 +129,7 @@ func _process(delta: float) -> void:
 
 func _part() -> void:
 	is_broken = true
+	_let_go()
 	set_process(false)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	focus_mode = FOCUS_NONE
