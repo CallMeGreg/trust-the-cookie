@@ -848,7 +848,8 @@ func _after_plate(delay := 0.0) -> void:
 		mode = Mode.SCORED
 		_whisper.visible = false
 		_coach.show_note({})
-		_plate().slide_out()
+		var last := _plate()
+		last.slide_out().finished.connect(last.hide)
 		_open_score(true)
 		return
 	_sync_tray()
@@ -906,6 +907,7 @@ func _open_score(animate: bool) -> void:
 	_score.build()
 	_score.arrange(area, wide)
 	_score.done.connect(_leave_score)
+	_pause.move_to_front()  # it stays in view, so it has to stay in reach
 	var rects: Array[Rect2] = []
 	for m in _meal:
 		rects.append(m.get_global_rect())
