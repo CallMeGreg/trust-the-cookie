@@ -182,6 +182,53 @@ func drill_the_fifth_crack_goes_straight_to_the_sum() -> void:
 	_expect(App.run.s.phase == Phase.SCORED and main.screen._score != null, "after five cracks the table still asks for something")
 
 
+func drill_a_second_tap_never_spends() -> void:
+	await _stage("shop")
+	App.run.s.cash = 50
+	main.screen._refresh()
+	for target: Control in [main.screen._sealed[0], main.screen._slip, main.screen._charms[0]]:
+		var before := _moves()
+		await tap(center(target))
+		await _settle()
+		_expect(main.screen._kind > 0, "nothing was picked in the shop")
+		await tap(center(target))
+		await _settle()
+		_expect(main.screen_name == "shop" and _moves() == before and main.screen._kind == 0, "tapping it again bought something")
+	for scene: String in ["slips", "first_fortune"]:
+		await _stage(scene)
+		await tap(center(main.screen._slips[0]))
+		await _settle()
+		_expect(main.screen_name == scene and main.screen._chosen == -1, "%s: tapping the slip again took it" % scene)
+
+
+# --- Dragging ---------------------------------------------------------------------------------------------------------
+
+func drill_a_dragged_fortune_bumps_the_others() -> void:
+	const F := Content.Fortune
+	for way: String in ["upright", "sideways"]:
+		# from, to, the row while the finger is still down as places of the four, the order afterwards
+		for c: Array in [
+				[0, 2, [-1, 0, 1, 3], [F.C08, F.C02, F.C12, F.R01]],
+				[3, 0, [1, 2, 3, -1], [F.R01, F.C12, F.C08, F.C02]],
+				[1, 1, [0, -1, 2, 3], [F.C12, F.C08, F.C02, F.R01]]]:
+			await _stage("shop")
+			var row: Array[FortuneSlip] = main.screen._fortunes
+			var places := row.map(func(f: FortuneSlip) -> float: return f.position.x)
+			var check := func() -> void:
+				await frames(30)
+				for i in 4:
+					if i != c[0]:
+						var there := row[i].position.x + row[i].offset_transform_position.x
+						_expect(absf(there - places[c[2][i]]) < 1.0, "%s: dragging %d over %d left %d at %.0f" % [way, c[0], c[1], i, there])
+			var to := center(row[c[1]]) + Vector2(12 if c[0] == c[1] else 0, 0)
+			await drag(center(row[c[0]]), to, check)
+			await _settle()
+			_expect(App.run.s.fortunes == Array(c[3], TYPE_INT, "", null), "%s: dropping %d on %d made it %s" % [way, c[0], c[1], App.run.s.fortunes])
+			_expect(row.all(func(f: FortuneSlip) -> bool: return f.offset_transform_position.length() < 0.5), "%s: a fortune did not settle in its place" % way)
+		turn()
+		await _settle()
+
+
 # --- Taps beside a sheet ----------------------------------------------------------------------------------------------
 
 func drill_tap_beside_a_sheet() -> void:

@@ -3,7 +3,7 @@ class_name Staging
 
 const ALL: PackedStringArray = ["title", "title_new", "ticket", "first_fortune", "dawn", "dawn_curse", "dawn_fog", "dawn_storm", "dawn_clear",
 	"first_plate", "two_futures", "table", "table_pick", "table_boxing", "table_boxing_three", "table_last", "charm", "charm_pick", "bag", "patterns", "fortune", "factor",
-	"scored", "lucky_break", "check", "check_first", "house", "shop", "shop_first", "shop_pick", "slips_sealed", "slips", "order", "order_sub",
+	"scored", "lucky_break", "check", "check_first", "house", "shop", "shop_calm", "shop_first", "shop_pick", "slips_sealed", "slips", "order", "order_sub",
 	"replace", "over", "won", "journal", "journal_numbers", "journal_slips", "settings", "glossary", "pause", "seats"]
 
 const W := 0
@@ -227,8 +227,10 @@ static func stage(scene: String, main: Main) -> void:
 			run.s.phase = RunState.Phase.HOUSE
 			use(run)
 			main._swap("house", false)
-		"shop", "shop_pick", "replace":
+		"shop", "shop_calm", "shop_pick", "replace":
 			use(shop_run())
+			if scene == "shop_calm":
+				App.run.s.day = 10
 			main._swap("shop", false)
 			if scene == "shop_pick":
 				main.screen._tap(1, 0)

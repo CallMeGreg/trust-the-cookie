@@ -22,6 +22,7 @@ var _go := GameButton.new("", GameButton.Look.PRIMARY)
 var _coach := CoachCard.new()
 var _kind := Item.NONE
 var _index := -1
+var _gap := -1  # where the fortune being dragged would land
 
 
 func mood() -> String:
@@ -67,6 +68,7 @@ func build() -> void:
 		var f := FortuneSlip.new(FortuneSlip.Mode.LARGE if wide else FortuneSlip.Mode.SMALL)
 		f.draggable = true
 		f.tapped.connect(_tap_fortune.bind(i))
+		f.dragging.connect(_drag_fortune.bind(i))
 		f.dropped.connect(_drop_fortune.bind(i))
 		_fortunes.append(f)
 		_page.add_child(f)
@@ -174,8 +176,8 @@ func _price() -> int:
 func _tap(kind: Item, index: int) -> void:
 	Juice.finish_all()
 	if _kind == kind and _index == index:
-		if not _go.disabled:
-			_first()
+		Sfx.play("deselect")
+		_drop_pick()
 		return
 	_kind = kind
 	_index = index
@@ -260,22 +262,44 @@ func _sell(i: int) -> void:
 	_drop_pick()
 
 
-func _drop_fortune(at: Vector2, from: int) -> void:
-	var best := from
+## The others make room while a fortune is dragged over them, so the row always shows what letting go would do.
+func _drag_fortune(_at: Vector2, from: int) -> void:
+	var x := _fortunes[from].position.x + _fortunes[from].offset_transform_position.x
+	var to := from
 	for i in s.fortunes.size():
-		if absf(_fortunes[i].get_global_rect().get_center().x - at.x) < absf(_fortunes[best].get_global_rect().get_center().x - at.x):
-			best = i
-	if best != from and run.move_fortune(from, best):
-		Sfx.play_any("slip_slide", 3)
-		Haptics.tap(Haptics.Tap.SOFT)
-		for f in _fortunes:
-			f.offset_transform_position = Vector2.ZERO
-			f.z_index = 0
-			f.lift = 0.0
-		_refresh()
-		Juice.pop(_fortunes[best], 0.08)
-	else:
+		if absf(_fortunes[i].position.x - x) < absf(_fortunes[to].position.x - x):
+			to = i
+	if to == (_gap if _gap >= 0 else from):
+		return
+	_gap = to
+	Haptics.tap(Haptics.Tap.SELECT)
+	Sfx.play_any("slip_slide", 3, -6.0)
+	for i in s.fortunes.size():
+		if i == from:
+			continue
+		var place := i
+		if i > from and i <= to:
+			place = i - 1
+		elif i < from and i >= to:
+			place = i + 1
+		_fortunes[i].slide_to(_fortunes[place].position - _fortunes[i].position)
+
+
+func _drop_fortune(_at: Vector2, from: int) -> void:
+	var to := _gap if _gap >= 0 else from
+	_gap = -1
+	if not run.move_fortune(from, to):
 		_fortunes[from].return_home()
+		return
+	var held := _fortunes[from].position + _fortunes[from].offset_transform_position
+	Juice.finish_all()
+	for f in _fortunes:
+		f.lie_down()
+	_refresh()
+	_fortunes[to].offset_transform_position = held - _fortunes[to].position
+	_fortunes[to].return_home()
+	Sfx.play("slip_land", -3.0)
+	Haptics.tap(Haptics.Tap.SOFT)
 
 
 func arrange() -> void:
@@ -459,7 +483,7 @@ class SectionHead:
 		Draw.text(self, Vector2(w + 9, size.y * 0.42), note, ns, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_LEFT)
 
 
-## Tomorrow's target and curse, pinned to the top of the shop.
+## Tomorrow's target and curse, pinned to the top of the shop. A curse further away is only a date.
 class Tomorrow:
 	extends Control
 	var day := 1
@@ -475,7 +499,7 @@ class Tomorrow:
 		target = RunController.target_for(day, s.seat)
 		curse = s.curses.get(day, 0)
 		var n := s.next_cursed_day()
-		next = "" if curse > 0 or n == 0 or n - s.day > 3 else "Day %d: %s, %s" % [n, Content.curses[s.curses[n]].name, Content.curses[s.curses[n]].brief]
+		next = "" if curse > 0 or n == 0 or n - s.day > 3 else "Next curse: Day %d" % n
 		accessibility_name = "Tomorrow, Day %d. Target %d. %s" % [day, target, next if curse == 0 else Content.curses[curse].name + ", " + Content.curses[curse].brief]
 		queue_redraw()
 

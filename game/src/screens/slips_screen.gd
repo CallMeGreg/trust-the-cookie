@@ -99,7 +99,8 @@ func _mark(i: int) -> void:
 func _choose(i: int) -> void:
 	Juice.finish_all()
 	if _chosen == i:
-		_take()
+		Sfx.play("deselect")
+		_mark(-1)
 		return
 	_mark(i)
 	Haptics.tap(Haptics.Tap.SELECT)

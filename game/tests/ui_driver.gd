@@ -86,7 +86,8 @@ func point(at: Vector2, down: bool) -> void:
 		view.push_input(t)
 
 
-func drag(from: Vector2, to: Vector2) -> void:
+## `meanwhile` is called with the finger still down at the end of the way.
+func drag(from: Vector2, to: Vector2, meanwhile := Callable()) -> void:
 	point(from, true)
 	for k in 6:
 		var m := InputEventMouseMotion.new()
@@ -96,6 +97,8 @@ func drag(from: Vector2, to: Vector2) -> void:
 		m.button_mask = MOUSE_BUTTON_MASK_LEFT
 		view.push_input(m)
 		await frames(1)
+	if meanwhile.is_valid():
+		await meanwhile.call()
 	point(to, false)
 
 

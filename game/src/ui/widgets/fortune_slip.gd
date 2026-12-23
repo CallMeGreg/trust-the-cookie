@@ -22,6 +22,7 @@ var _name: Label
 var _effect: Label
 var _press := Vector2.INF
 var _dragged := false
+var _slide: Tween
 
 
 func _init(mode_ := Mode.SMALL) -> void:
@@ -190,11 +191,33 @@ func _gui_input(event: InputEvent) -> void:
 			lift = 1.0
 		if _dragged:
 			offset_transform_position = shift
+			offset_transform_rotation = clampf(event.relative.x * 0.012, -0.1, 0.1)
 			dragging.emit(event.global_position)
 		accept_event()
+
+
+## Flat in its own place, at once.
+func lie_down() -> void:
+	z_index = 0
+	lift = 0.0
+	offset_transform_position = Vector2.ZERO
+	offset_transform_rotation = 0.0
 
 
 func return_home() -> void:
 	z_index = 0
 	lift = 0.0
-	Juice.tween(self).tween_property(self, "offset_transform_position", Vector2.ZERO, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	slide_to(Vector2.ZERO)
+
+
+## Moves over by `shift` from its own place.
+func slide_to(shift: Vector2) -> void:
+	if _slide:
+		_slide.kill()
+	if Juice.calm():
+		offset_transform_position = shift
+		offset_transform_rotation = 0.0
+		return
+	_slide = Juice.tween(self).set_parallel()
+	_slide.tween_property(self, "offset_transform_position", shift, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_slide.tween_property(self, "offset_transform_rotation", 0.0, 0.14)
