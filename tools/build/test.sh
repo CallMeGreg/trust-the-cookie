@@ -24,6 +24,7 @@ run() {
 	shift
 	"$GODOT" --headless --path "$GAME" "$@" 2>&1 | tee "$log"
 	grep -Eq "$verdict" "$log" || die "The tests failed or did not finish."
+	! grep -q 'SCRIPT ERROR' "$log" || die "A script is broken, see above."
 }
 
 say "Testing the rules"
