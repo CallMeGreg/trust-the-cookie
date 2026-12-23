@@ -6,8 +6,6 @@ static var from_title := true
 var _bar := TopBar.new("Settings")
 var _scroll := ScrollContainer.new()
 var _body := VBoxContainer.new()
-var _replay := GameButton.new("Replay the first day", GameButton.Look.DARK)
-var _credits := GameButton.new("Credits", GameButton.Look.DARK)
 
 
 func mood() -> String:
@@ -21,9 +19,9 @@ func build() -> void:
 	_body.add_theme_constant_override("separation", 0)
 	_body.size_flags_horizontal = SIZE_EXPAND_FILL
 	_scroll.add_child(_body)
-	for c: Control in [_bar, _scroll, _replay, _credits]:
+	for c: Control in [_bar, _scroll]:
 		add_child(c)
-	_add("Text size", "", Choice.new("text_size", ["A", "A+", "A++"]))
+	_add("Text size", "", Choice.new("text_size", ["A", "A", "A"], [13, 18, 24]))
 	_add("Speed", "Scoring and dealing", Choice.new("speed", ["Calm", "Normal", "Fast"]))
 	_add("One-away hints", "List cookies that would complete a pattern", Toggle.new("hints"))
 	_add("Reduce motion", "Fades instead of movement", Toggle.new("reduce_motion"))
@@ -35,8 +33,6 @@ func build() -> void:
 	_add("Music", "", Slide.new("music"))
 	if App.is_playtest():
 		_body.add_child(_playtest_block())
-	_replay.pressed.connect(_ask_replay)
-	_credits.pressed.connect(main.show_screen.bind("credits"))
 
 
 func _add(title: String, note: String, control: Control) -> void:
@@ -68,10 +64,7 @@ func arrange() -> void:
 	var x := area.position.x + (area.size.x - w) / 2.0
 	var y := area.position.y
 	put(_bar, x, y, w, 34)
-	var bottom := area.end.y - 54.0
-	put(_replay, x, bottom, (w - 10.0) * 0.58, 54)
-	put(_credits, x + (w - 10.0) * 0.58 + 10.0, bottom, (w - 10.0) * 0.42, 54)
-	put(_scroll, x, y + 46.0, w, bottom - y - 58.0)
+	put(_scroll, x, y + 46.0, w, area.end.y - y - 46.0)
 	_body.custom_minimum_size.x = w - 10.0
 
 
@@ -81,13 +74,6 @@ func keep() -> Dictionary:
 
 func restore(kept: Dictionary) -> void:
 	scroll_to(_scroll, kept.scroll)
-
-
-func _ask_replay() -> void:
-	if App.has_run():
-		main.open_sheet(ConfirmSheet.new("Replay the first day?", "This starts a guided run. Your run on Day %d will be lost." % App.run.s.day, "Start over", main.replay_first_day, "Keep it"))
-	else:
-		main.replay_first_day()
 
 
 func back() -> void:
@@ -134,11 +120,13 @@ class Choice:
 	extends Control
 	var key := ""
 	var items: Array = []
+	var sizes: Array = []  # of the type, where the items differ in nothing else
 	var _press := Vector2.INF
 
-	func _init(key_: String, items_: Array) -> void:
+	func _init(key_: String, items_: Array, sizes_: Array = []) -> void:
 		key = key_
 		items = items_
+		sizes = sizes_
 		mouse_filter = MOUSE_FILTER_PASS
 		focus_mode = FOCUS_ALL
 		focus_entered.connect(queue_redraw)
@@ -146,7 +134,7 @@ class Choice:
 		var w := 0.0
 		for i: String in items:
 			w = maxf(w, Draw.width(i, Style.px(14), Style.Face.BLACK) + 26.0)
-		custom_minimum_size = Vector2(w * items.size(), 44)
+		custom_minimum_size = Vector2(maxf(w, 54.0) * items.size(), 44)
 
 	func _draw() -> void:
 		var r := Rect2(0, 4, size.x, size.y - 8)
@@ -156,7 +144,12 @@ class Choice:
 			var on: bool = App.settings.values[key] == i
 			if on:
 				draw_style_box(Style.box(Style.GOLD, Color.TRANSPARENT, 0.0, 8.0), Rect2(i * w + 2, 6, w - 4, size.y - 12))
-			Draw.text(self, Vector2((i + 0.5) * w, size.y / 2.0), items[i], Style.px(14), Style.Face.BLACK if on else Style.Face.SANS, Color("2a1409") if on else Style.CREAM)
+			var at := Vector2((i + 0.5) * w, size.y / 2.0)
+			var fs := Style.px(14)
+			if not sizes.is_empty():
+				fs = sizes[i]
+				at.y += (sizes[1] - fs) * 0.36  # all on one line
+			Draw.text(self, at, items[i], fs, Style.Face.BLACK if on or not sizes.is_empty() else Style.Face.SANS, Color("2a1409") if on else Style.CREAM)
 		if has_focus(true):
 			draw_style_box(GameButton.focus_ring(), r)
 

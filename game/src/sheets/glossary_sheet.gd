@@ -1,10 +1,10 @@
-class_name RulesSheet
+class_name GlossarySheet
 extends Sheet
 ## Every word the game uses, one line each.
 
-const RULES := [
+const WORDS := [
 	["Crack", "Add a cookie to the meal. It can't be taken back."],
-	["Box", "Keep one cookie for later. It waits through meals and overnight, and can be cracked on any plate."],
+	["Box", "Keep one cookie for later, before or after a crack. It waits through meals and overnight, and can be cracked on any plate."],
 	["Send back", "Swap the whole plate for three new cookies, before cracking. The box goes back to what it held when the plate came."],
 	["Meal", "Five cracked cookies. Up to three meals add up to the day's target."],
 	["Hit", "A cracked cookie whose number is on your ticket."],
@@ -14,22 +14,22 @@ const RULES := [
 	["Lucky Break", "All five cookies are hits. Final ×2."],
 	["Growth", "The meal that clears the day heats up its lucky numbers and levels up its pattern."],
 	["Tag", "Wealth, Social, Wonder, Opportunity or Misfortune. Only some fortunes and curses care."],
-	["Curse", "Days 3, 6, 9 and 12 change one rule. The next one is always shown ahead of time."],
+	["Curse", "Days 3, 6, 9 and 12 change one rule. The shop tells you which one the evening before."],
 	["On the house", "Once per run, a day that ends at 75% of the target or better is covered. No pay, no growth. Counter seat only."],
 ]
 
 
 func _init() -> void:
 	super()
-	heading = "House rules"
+	heading = "Glossary"
 
 
 func build() -> void:
-	for r: Array in RULES:
+	for w: Array in WORDS:
 		var words := Rich.new(15.0, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_LEFT, false)
 		words.shrink = false
 		words.fit_content = true
-		words.say("[b][color=#fdf1d9]%s.[/color][/b] %s" % r)
+		words.say("[b][color=#fdf1d9]%s.[/color][/b] %s" % w)
 		body.add_child(words)
 	var close_button := GameButton.new("Close", GameButton.Look.DARK)
 	close_button.pressed.connect(func() -> void: main.close_sheet())

@@ -13,7 +13,6 @@ const WIDE := {
 	"over": [["napkin", Vector2(0, 1), Vector2(150, -90), 250.0, -0.14], ["sugar", Vector2(1, 1), Vector2(-150, -170), 118.0, 0.05]],
 	"house": [["mug", Vector2(0, 1), Vector2(190, -150), 200.0, 0.0], ["sugar", Vector2(1, 1), Vector2(-180, -180), 120.0, -0.04]],
 	"settings": [["sugar", Vector2(0, 1), Vector2(130, -170), 118.0, -0.05], ["mug", Vector2(1, 1), Vector2(-150, -110), 184.0, 0.0]],
-	"credits": [["napkin", Vector2(0, 1), Vector2(130, -80), 240.0, -0.1], ["mug", Vector2(1, 1), Vector2(-150, -110), 184.0, 0.0]],
 }
 const TALL := {
 	"first_fortune": [["mug", Vector2(1, 1), Vector2(-92, -168), 128.0, 0.0]],

@@ -10,10 +10,7 @@ const MAX_WIDE := 1460.0
 const SLEEP_AFTER := 150.0  # seconds without a touch before the device may turn its screen off
 
 ## Neighbors in one flow cross-fade; anything bigger dims the lamp.
-const NEAR := [["shop", "order"], ["shop", "slips"], ["settings", "credits"], ["ticket", "first_fortune"]]
-
-## Visited in the middle of something else, which should be as it was afterwards.
-const ASIDES: PackedStringArray = ["settings", "credits"]
+const NEAR := [["shop", "order"], ["shop", "slips"], ["ticket", "first_fortune"]]
 
 const SCREENS := {
 	"title": "res://src/screens/title_screen.gd",
@@ -30,7 +27,6 @@ const SCREENS := {
 	"won": "res://src/screens/won_screen.gd",
 	"journal": "res://src/screens/journal_screen.gd",
 	"settings": "res://src/screens/settings_screen.gd",
-	"credits": "res://src/screens/credits_screen.gd",
 }
 
 var wide := false
@@ -191,12 +187,12 @@ func show_screen(target: String) -> void:
 		_swap(target, true)
 		return
 	var kept := {}
-	if not target in ASIDES:
+	if target == "settings":
+		_aside = {"name": screen_name, "kept": screen.keep()}
+	else:
 		if _aside.get("name", "") == target:
 			kept = _aside.kept
 		_aside = {}
-	elif not screen_name in ASIDES:
-		_aside = {"name": screen_name, "kept": screen.keep()}
 	if NEAR.any(func(pair: Array) -> bool: return pair.has(target) and pair.has(screen_name) and target != screen_name):
 		_cross_fade(target)
 		return
@@ -247,12 +243,6 @@ func give_up() -> void:
 func new_run() -> void:
 	App.abandon()
 	show_screen("ticket" if App.profile.taught else "title")
-
-
-func replay_first_day() -> void:
-	App.abandon()
-	App.start(RunController.begin_lesson(App.new_seed()))
-	follow_run()
 
 
 func _swap(target: String, animate: bool, kept := {}) -> void:
