@@ -367,7 +367,8 @@ func swap_box(slot: int) -> bool:
 	return _commit("swap", slot)
 
 
-## Cracks a cookie into the meal. If the box is empty afterwards the run waits for keep() or leave().
+## Cracks a cookie into the meal. If the box is empty afterwards the run waits for keep() or leave(), except after the fifth:
+## that one completes the meal, and a cookie for the next one is boxed before it.
 func crack(slot: int) -> bool:
 	if s.phase != Phase.TABLE or option(slot) == Cookie.NONE:
 		return false
@@ -382,7 +383,7 @@ func crack(slot: int) -> bool:
 	else:
 		s.plate[slot] = Cookie.NONE
 	_env = null
-	if s.box == Cookie.NONE and Lesson.box_open(s) and s.plate.any(func(c: int) -> bool: return c != Cookie.NONE):
+	if s.box == Cookie.NONE and s.meal.size() < Content.MEAL_SIZE and Lesson.box_open(s) and s.plate.any(func(c: int) -> bool: return c != Cookie.NONE):
 		s.phase = Phase.BOXING
 	else:
 		_clear_plate()

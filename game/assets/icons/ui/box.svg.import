@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cbg6rfgw82rlk"
-path="res://.godot/imported/bag.svg-c537b9ee889475de36f769d1fea6bc5e.ctex"
+uid="uid://dxb6x6c8ghnkv"
+path="res://.godot/imported/box.svg-17aaf67b48d0d30706fadfa5d5416ca1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/ui/bag.svg"
-dest_files=["res://.godot/imported/bag.svg-c537b9ee889475de36f769d1fea6bc5e.ctex"]
+source_file="res://assets/icons/ui/box.svg"
+dest_files=["res://.godot/imported/box.svg-17aaf67b48d0d30706fadfa5d5416ca1.ctex"]
 
 [params]
 

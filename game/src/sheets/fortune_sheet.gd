@@ -33,9 +33,7 @@ func build() -> void:
 	if run and fortune == Content.Fortune.R12 and slot >= 0:
 		body.add_child(FactorSheet.Row.new("Days cleared since you took it", str(run.s.ages[slot])))
 	if slot >= 0:
-		body.add_child(FactorSheet.Row.new("Slot", "%d of %d" % [slot + 1, Content.SLOTS]))
 		body.add_child(FactorSheet.Row.new("Sells for", Style.money(Content.SELL[def.rarity])))
-		body.add_child(Style.paragraph("Order matters only for A house divided and Lightning strikes twice. Rearrange fortunes in the shop.", 13, Style.Face.SANS, Style.CREAM_FAINT))
 	if can_sell:
 		var sell := GameButton.new("Sell for %s" % Style.money(Content.SELL[def.rarity]), GameButton.Look.PRIMARY)
 		sell.pressed.connect(func() -> void:

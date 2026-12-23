@@ -1,7 +1,7 @@
 class_name ScoreView
 extends Control
 ## A meal, added up in front of you: cookies light in the order they were cracked, each factor lands, then the total. Every
-## figure names its source. A tap finishes the telling; fast mode skips straight to the total.
+## figure names its source. A tap finishes the telling; the fast speed skips straight to the total.
 
 signal done
 
@@ -11,7 +11,6 @@ var main: Main
 var run: RunController
 var _r: ScoreResult
 var _head: Label
-var _fast := GameButton.new("fast", GameButton.Look.DARK, "", "fast")
 var _title := Style.label("", 34, Style.Face.SERIF_BOLD, Style.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 var _subtitle := Style.label("", 15, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 var _art: BrokenCookie
@@ -94,14 +93,6 @@ func build() -> void:
 		RunState.Outcome.OVER:
 			_go.set_text_pair("Settle up")
 	_go.pressed.connect(advance)
-	_fast.custom_minimum_size = Vector2(44, 44)
-	_fast.visible = not App.settings.fast()
-	_fast.pressed.connect(func() -> void:
-		App.settings.set_value("speed", Settings.Speed.FAST)
-		_fast.visible = false
-		if _playing:
-			advance())
-	add_child(_fast)
 	accessibility_name = "%s. %s makes %d Luck." % [_title.text, _equation.text, _r.luck]
 
 
@@ -155,7 +146,6 @@ func arrange(area: Rect2, wide: bool) -> void:
 	var ts := minf(App.settings.text_scale(), 1.25)
 	_head.visible = wide
 	_embers.size = size
-	_place(_fast, area.end.x - 136.0, area.position.y - 7.0, 92, 44)
 	if wide:
 		_arrange_wide(area)
 		return

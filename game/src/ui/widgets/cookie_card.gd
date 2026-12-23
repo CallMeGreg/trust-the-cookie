@@ -1,7 +1,7 @@
 class_name CookieCard
 extends Control
-## One cookie on the plate: a painted cookie with its slip in front. First tap selects, second tap cracks; it can also be
-## dragged to the box or up to the meal.
+## One cookie on the plate: a painted cookie with its slip in front. A tap picks it or lets go of it; it can also be dragged to
+## the box or up to the meal.
 
 signal tapped
 signal dragging(at: Vector2)

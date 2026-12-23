@@ -163,6 +163,40 @@ func test_box_rules() -> void:
 	check(not s.remaining().has(first[1]), "a boxed cookie never returns to today's bag")
 
 
+## Whatever happened with the box, five cracks make a meal and nothing is asked in between.
+func test_the_fifth_crack_ends_the_meal() -> void:
+	for boxed: bool in [true, false]:
+		var run := new_run()
+		run.sit_down()
+		var s := run.s
+		while s.meal.size() < 4:
+			run.crack(0)
+			if s.phase == Phase.BOXING:
+				run.leave()
+		if boxed:
+			run.swap_box(1)
+		run.crack(RunController.BOX_SLOT if boxed else 0)
+		same([s.phase, s.meals.size(), s.box], [Phase.SCORED, 1, Cookie.NONE], "the last cookie came from the %s" % ("box" if boxed else "plate"))
+
+
+func test_a_cookie_boxed_before_the_last_crack_waits_for_the_next_meal() -> void:
+	var run := new_run()
+	run.sit_down()
+	var s := run.s
+	s.target = 1000000
+	while s.meal.size() < 4:
+		run.crack(0)
+		if s.phase == Phase.BOXING:
+			run.keep(1)
+	var old := s.box
+	var fresh := s.plate[2]
+	run.swap_box(2)
+	run.crack(2)
+	same([s.phase, s.meal[4], s.box], [Phase.SCORED, old, fresh], "the old boxed cookie was cracked and the new one kept")
+	run.proceed()
+	same([s.phase, s.meal_index, s.box], [Phase.TABLE, 1, fresh], "it is there at Lunch")
+
+
 func test_boxed_cookie_stays_out_of_the_bag_overnight() -> void:
 	var run := new_run()
 	run.sit_down()

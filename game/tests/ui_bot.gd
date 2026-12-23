@@ -210,7 +210,7 @@ func _collect(node: Node, out: Array, all := false) -> void:
 			if c is GameButton and not c.disabled:
 				useful = true
 				name_ = c.title.text
-				if name_ in ["Give up this run", "Give up", "Same seed", "Credits", "Replay the first day", "Save and quit to title", "Start over", "Journal", "Settings", "Copy notes and this run"] and rng.below(25) > 0:
+				if name_ in ["Give up this run", "Give up", "Same seed", "Save and quit to title", "Start over", "Journal", "Settings", "Copy notes and this run"] and rng.below(25) > 0:
 					useful = false
 			elif c is CookieCard or c is BoxView or c is CharmTile or c is ShopCard or c is OpenSlipCard or c is BigCookie or c is FortuneSlip or c is NumberGrid or c is FactorPanel or c is TicketStrip:
 				useful = true

@@ -100,12 +100,12 @@ func drill_double_tap_keeping_what_i_have() -> void:
 
 
 func drill_double_tap_on_back() -> void:
-	await _stage("settings")
-	main.show_screen("credits")
+	await _stage("ticket")
+	main.show_screen("first_fortune")
 	await _settle()
 	await _double_tap(center(main.screen._bar._back))
 	await _settle()
-	_expect(main.screen_name == "settings", "went back twice, to " + main.screen_name)
+	_expect(main.screen_name == "ticket", "went back twice, to " + main.screen_name)
 
 
 func drill_slow_double_tap_in_fast_mode() -> void:
@@ -133,7 +133,53 @@ func drill_quick_taps_in_different_places_all_count() -> void:
 	_expect(App.run.s.cracks == before + 1, "the tap on Crack right after picking was lost")
 	await _settle()
 	await _double_tap(center(main.screen._plate().cards[2]))
-	_expect(App.run.s.cracks == before + 2, "a double tap on a cookie did not crack it")
+	await _settle()
+	_expect(App.run.s.cracks == before + 1, "a double tap on a cookie cracked it")
+
+
+# --- Picking, cracking, boxing ----------------------------------------------------------------------------------------
+
+func drill_a_second_tap_lets_go() -> void:
+	await _stage("table")
+	for slot in 4:
+		var target: Control = main.screen._box if slot == 3 else main.screen._plate().cards[slot]
+		var before := _moves()
+		await tap(center(target))
+		await _settle()
+		_expect(main.screen.picked == slot and button("Crack") != null, "tapping %d did not pick it" % slot)
+		await tap(center(target))
+		await _settle()
+		_expect(main.screen.picked == -1 and button("Crack") == null, "tapping %d again did not let go of it" % slot)
+		_expect(_moves() == before, "tapping %d again did something to it" % slot)
+
+
+func drill_the_box_is_a_question_with_its_own_answers() -> void:
+	for how: String in ["a button", "the cookie", "leaving"]:
+		await _stage("table")
+		App.run.s.box = Cookie.NONE
+		App.run.s.box_before = Cookie.NONE
+		main.screen._sync(false)
+		await tap(center(main.screen._plate().cards[1]))
+		await _settle()
+		await tap(center(button("Crack 23")))
+		await _settle()
+		_expect(App.run.s.phase == Phase.BOXING and button("Crack") == null, "there is something to crack while the box is asked about")
+		match how:
+			"a button": await tap(center(button("Box 31")))
+			"the cookie": await tap(center(main.screen._plate().cards[2]))
+			"leaving": await tap(center(button("Leave them")))
+		await _settle()
+		_expect(Cookie.num(App.run.s.box) == (0 if how == "leaving" else 31), "%s left %d in the box" % [how, Cookie.num(App.run.s.box)])
+		_expect(App.run.s.phase == Phase.TABLE and App.run.s.meal.size() == 4, "%s did not bring the next plate" % how)
+
+
+func drill_the_fifth_crack_goes_straight_to_the_sum() -> void:
+	await _stage("table_last")
+	await tap(center(main.screen._box))
+	await _settle()
+	await tap(center(button("Crack")))
+	await _settle()
+	_expect(App.run.s.phase == Phase.SCORED and main.screen._score != null, "after five cracks the table still asks for something")
 
 
 # --- Taps beside a sheet ----------------------------------------------------------------------------------------------
@@ -305,11 +351,19 @@ func drill_skipping_the_sum() -> void:
 	await frames(2)
 	_expect(not view_._playing and view_._total.text == Style.number(App.run.last_result.luck), "a tap did not finish the sum")
 	_expect(App.run.s.phase == Phase.SCORED and main.screen._score == view_, "the same tap also moved on")
-	await _settle()
-	await tap(center(view_._fast))
-	await _settle()
-	_expect(App.settings.fast() and main.screen._score == view_, "the fast button did not just change the speed")
-	App.settings.values.speed = Settings.Speed.NORMAL
+
+
+# --- Sound ------------------------------------------------------------------------------------------------------------
+
+## A recording can carry loop points of its own. Played as an effect it must still end, or it repeats until its player is reused.
+func drill_every_effect_ends() -> void:
+	Sfx.silent = false
+	for file in DirAccess.get_files_at("res://assets/audio"):
+		if file.ends_with(".wav.import"):
+			var sound: AudioStreamWAV = Sfx._stream(file.trim_suffix(".wav.import"))
+			_expect(sound.loop_mode == AudioStreamWAV.LOOP_DISABLED, "%s repeats forever" % file.trim_suffix(".import"))
+	Sfx._streams.clear()
+	Sfx.silent = true
 
 
 # --- Reading ----------------------------------------------------------------------------------------------------------
