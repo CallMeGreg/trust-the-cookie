@@ -185,10 +185,10 @@ def check(sheet, x, y, w, h):
 
 def controls(sheet, x, y):
     items = (
-        ("button_burgundy", 640, "Crack 23", "then keep 22 in the box", IVORY),
-        ("button_dark", 310, "Box instead", "", IVORY),
+        ("button_burgundy", 640, "Crack 23", "cookie 4 of 5", IVORY),
+        ("button_dark", 310, "Box 23", "swap with 22", IVORY),
         ("button_burgundy_pressed", 640, "Crack 23", "pressed", (226, 206, 184)),
-        ("button_dark_pressed", 310, "Box instead", "pressed", (206, 186, 164)),
+        ("button_dark_pressed", 310, "Box 23", "pressed", (206, 186, 164)),
     )
     for i, (name, w, a, b, col) in enumerate(items):
         bx, by = x + (i % 2) * 660, y + (i // 2) * 160
@@ -196,7 +196,7 @@ def controls(sheet, x, y):
         sheet.text(bx + w // 2, by + (52 if b else 69), a, lato(42, "Bold"), col, "mm")
         sheet.text(bx + w // 2, by + 98, b, lato(30), col, "mm")
     y += 340
-    for i, (a, b) in enumerate((("Up to", "3 meals"), ("Send-backs", "3"), ("To-Go Box", "carried"))):
+    for i, (a, b) in enumerate((("Meals", "3"), ("Send-backs", "3"), ("To-Go Box", "carried"))):
         sheet.patch("wood_panel", x + i * 328, y, 314, 140, M24, scale=1.5)
         sheet.text(x + i * 328 + 26, y + 26, a, lato(32), (216, 186, 150))
         sheet.text(x + i * 328 + 26, y + 70, b, lato(42, "Bold"), IVORY)

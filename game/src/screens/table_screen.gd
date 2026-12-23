@@ -505,7 +505,7 @@ func _refresh_words(shown: ScoreResult) -> void:
 	elif choosing:
 		var n := Cookie.num(_aimed())
 		_crack.set_text_pair("Crack %d" % n, "cookie %d of %d" % [s.meal.size() + 1, Content.MEAL_SIZE])
-		_box_it.set_text_pair("Box %d" % n, "swap with %d" % Cookie.num(s.box) if s.boxed() else "for later")
+		_box_it.set_text_pair("Box %d" % n, "swap with %d" % Cookie.num(s.box) if s.boxed() else ("for the next meal" if run.is_last_cookie() else "for later"))
 		_whisper.say(_hint(_aimed(), shown))
 	elif run.is_last_cookie():
 		_whisper.say(_odds_text())
@@ -713,6 +713,7 @@ func _second_action() -> void:
 		return
 	if mode == Mode.BOXING and _may(_leave):
 		run.leave()
+		_box.invite(false)
 		Sfx.play("deselect")
 		_after_plate()
 	elif mode == Mode.CHOOSE and picked >= 0 and picked != BOX and _may(_box_it):

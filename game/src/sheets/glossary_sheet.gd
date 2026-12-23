@@ -4,7 +4,7 @@ extends Sheet
 
 const WORDS := [
 	["Crack", "Add a cookie to the meal. It can't be taken back."],
-	["Box", "Keep one cookie for later, before or after a crack. It waits through meals and overnight, and can be cracked on any plate."],
+	["Box", "Keep one cookie for later: before any crack, or after one while the meal goes on. It waits through meals and overnight, and can be cracked on any plate."],
 	["Send back", "Swap the whole plate for three new cookies, before cracking. The box goes back to what it held when the plate came."],
 	["Meal", "Five cracked cookies. Up to three meals add up to the day's target."],
 	["Hit", "A cracked cookie whose number is on your ticket."],
@@ -15,7 +15,7 @@ const WORDS := [
 	["Growth", "The meal that clears the day heats up its lucky numbers and levels up its pattern."],
 	["Tag", "Wealth, Social, Wonder, Opportunity or Misfortune. Only some fortunes and curses care."],
 	["Curse", "Days 3, 6, 9 and 12 change one rule. The shop tells you which one the evening before."],
-	["On the house", "Once per run, a day that ends at 75% of the target or better is covered. No pay, no growth. Counter seat only."],
+	["On the house", "Once per run, a day that ends at 75% of the target or better is covered. No pay, no growth. Only at the Counter, and not on day 12."],
 ]
 
 

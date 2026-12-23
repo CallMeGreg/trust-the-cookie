@@ -31,13 +31,17 @@ float pool(vec2 uv, vec4 b, float spread) {
 	return exp(-dot(d, d) * 2.0);
 }
 
+float hump(float x) {
+	return exp(-x * x);
+}
+
 // Light that wanders along the paper from the cookie to its end, slowly, and then leaves it alone for a moment.
 vec3 shimmer_on(vec2 p) {
 	vec2 from = paper.xy * vec2(aspect, 1.0);
 	vec2 along = (paper.zw * vec2(aspect, 1.0)) - from;
 	float at = dot(p - from, along) / dot(along, along);
 	float sweep = fract(t / 7.0) * 2.0 - 0.45;
-	float band = exp(-pow((at - sweep) / 0.18, 2.0)) + 0.5 * exp(-pow((at - sweep + 0.36) / 0.07, 2.0));
+	float band = hump((at - sweep) / 0.18) + 0.5 * hump((at - sweep + 0.36) / 0.07);
 	float fibers = texture(clouds, p * vec2(31.0, 37.0)).r;
 	float glint = smoothstep(0.7, 1.0, texture(clouds, p * 53.0 + vec2(t * 0.05, -t * 0.03)).r);
 	return vec3(1.0, 0.85, 0.5) * band * (0.34 + 0.16 * fibers + 0.5 * glint) - vec3(0.05, 0.08, 0.13);

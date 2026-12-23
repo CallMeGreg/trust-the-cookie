@@ -45,7 +45,6 @@ func _refresh() -> void:
 		_cards[i].show_ticket(Content.shapes[i], _offer.tickets[i], i == _chosen)
 	_seat_button.set_text_pair("Seat: %s" % Content.seats[seat - 1].name)
 	_seed_label.text = "Seed  %s" % seed_text
-	_place_seed(_seed_label.position)
 
 
 func keep() -> Dictionary:
@@ -73,6 +72,7 @@ func _set_seat(n: int) -> void:
 func _set_seed(text: String) -> void:
 	seed_text = text
 	_refresh()
+	arrange()  # a longer seed leaves less room beside it
 
 
 func arrange() -> void:
@@ -93,13 +93,13 @@ func arrange() -> void:
 		for i in 3:
 			put(_cards[i], x + i * (cw + 20.0), y, cw, 230)
 		y += 230.0 + 30.0
-		_place_seed(Vector2(x, y - 2.0))
+		_place_seed(Vector2(x, y - 2.0), w - 480.0 - 44.0)
 		put(_curse, x + w - 480.0, y - 2.0, 200, 50)
 		put(_take, x + w - 250.0, y - 4.0, 250, 54)
 		return
 	var bottom := area.end.y - 54.0
 	put(_take, x, bottom, w, 54)
-	_place_seed(Vector2(x + 2.0, bottom - 56.0))
+	_place_seed(Vector2(x + 2.0, bottom - 56.0), w - 48.0 - Draw.width(_curse.text, maxi(Style.px(14) * 3 / 4, 10), Style.Face.SANS))
 	var end := _seed_button.position.x + 44.0
 	put(_curse, end, bottom - 56.0, x + w - 2.0 - end, 50)
 	var room := bottom - 60.0 - y
@@ -108,9 +108,13 @@ func arrange() -> void:
 		put(_cards[i], x, y + i * (ch + 10.0), w, ch)
 
 
-## The pencil belongs to the seed: on the same line, right behind its last letter.
-func _place_seed(at: Vector2) -> void:
-	var end := at.x + Draw.width(_seed_label.text, Style.px(14), Style.Face.SANS)
+## The pencil belongs to the seed: on the same line, right behind its last letter. A long seed gets smaller to fit its room.
+func _place_seed(at: Vector2, room: float) -> void:
+	var fs := Style.px(14)
+	while fs > 10 and Draw.width(_seed_label.text, fs, Style.Face.SANS) > room:
+		fs -= 1
+	_seed_label.add_theme_font_size_override("font_size", fs)
+	var end := at.x + Draw.width(_seed_label.text, fs, Style.Face.SANS)
 	put(_seed_label, at.x, at.y, end - at.x + 4.0, 50)
 	put(_seed_button, end - 6.0, at.y, 50, 50)  # the picture is smaller than what can be tapped
 

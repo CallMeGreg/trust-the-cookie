@@ -62,8 +62,9 @@ func hush(_on: bool) -> void:
 static func scroll_to(list: ScrollContainer, y: int) -> void:
 	for i in 2:
 		await list.get_tree().process_frame
-	if is_instance_valid(list):
-		list.scroll_vertical = y
+		if not is_instance_valid(list):
+			return  # made again in the meantime
+	list.scroll_vertical = y
 
 
 ## Convenience for placing a child.

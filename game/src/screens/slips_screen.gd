@@ -59,7 +59,7 @@ func _show_slips(on: bool) -> void:
 func _refresh() -> void:
 	_keep.disabled = _chosen < 0
 	var full := s.fortunes.size() >= Content.SLOTS
-	_keep.set_text_pair("Replace…" if full else "Keep it", "five slots are full" if full else "goes in slot %d" % (s.fortunes.size() + 1))
+	_keep.set_text_pair("Replace…" if full else "Keep it", "you already hold five" if full else "fortune %d of %d" % [s.fortunes.size() + 1, Content.SLOTS])
 
 
 func _reveal() -> void:
