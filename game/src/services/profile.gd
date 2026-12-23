@@ -5,7 +5,8 @@ extends RefCounted
 const PATH := "user://profile.json"
 const MAX_RUNS := 100
 
-var taught := false  # finished or left the guided first run
+var taught := false  # went through the lessons of the guided first run
+var heard := {}  # lessons that only had to be read, by name
 var fortunes := {}  # key -> wins with it; present means found
 var numbers := {}  # "7:1" -> times cracked
 var runs: Array = []  # newest first
@@ -22,7 +23,8 @@ func _init(load_file := true) -> void:
 	if d.is_empty():
 		return
 	d = RunState._whole(d)
-	taught = bool(d.get("taught", false))
+	taught = bool(d.get("tutorial", false))  # "taught" in older files only says that a first run has ended
+	heard = d.get("heard", {})
 	fortunes = d.get("fortunes", {})
 	numbers = d.get("numbers", {})
 	runs = d.get("runs", [])
@@ -32,7 +34,7 @@ func _init(load_file := true) -> void:
 
 func save() -> void:
 	if _persist:
-		SaveService.write(PATH, {"taught": taught, "fortunes": fortunes, "numbers": numbers, "runs": runs, "slips": slips,
+		SaveService.write(PATH, {"tutorial": taught, "heard": heard, "fortunes": fortunes, "numbers": numbers, "runs": runs, "slips": slips,
 			"seat_wins": seat_wins})
 
 
@@ -41,6 +43,20 @@ func top_seat() -> int:
 		if seat_wins[i] == 0:
 			return i + 1
 	return seat_wins.size()
+
+
+## The lessons start over: none was finished if they are needed again.
+func start_lessons() -> void:
+	taught = false
+	heard = {}
+	save()
+
+
+func hear(lesson: String) -> void:
+	heard[lesson] = true
+	if lesson == Lesson.LAST:
+		taught = true
+	save()
 
 
 func note_fortunes(seen: Array[int]) -> void:
@@ -69,8 +85,6 @@ func record_run(s: RunState) -> void:
 		for f in s.fortunes:
 			var key := Content.fortunes[f].key
 			fortunes[key] = fortunes.get(key, 0) + 1
-	if s.lesson:
-		taught = true
 	runs.push_front({
 		"id": s.run_id,
 		"seed": s.seed_text, "seat": s.seat, "shape": s.shape, "won": won, "day": s.day, "best": s.best_meal,

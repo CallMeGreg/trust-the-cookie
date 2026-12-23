@@ -126,7 +126,29 @@ func layout_problems() -> PackedStringArray:
 	for root: Node in [main.screen, main.sheet]:
 		if root:
 			_inspect(root, found)
+	if main.guide._shown:
+		_inspect_lesson(main.guide, found)
 	return found
+
+
+## The words of a lesson must fit, stay on the screen and leave everything that is to be pressed alone.
+func _inspect_lesson(guide: Guide, found: PackedStringArray) -> void:
+	var card := guide._card.get_rect()
+	var id: String = guide.step.id
+	if guide._holes.is_empty():
+		found.append("lesson '%s' lights up nothing" % id)
+	if not main.area.grow(2.0).encloses(card):
+		found.append("lesson '%s' leaves the screen" % id)
+	var lowest := 0.0
+	for c: Control in [guide._title, guide._text, guide._ask, guide._next]:
+		if c.visible:
+			var tall := Style.text_height(c, c.size.x, c.get_theme_font_size("font_size")) if c is Label else c.size.y
+			if c.position.y < lowest - 4.0 or c.position.y + tall > card.size.y - 2.0:
+				found.append("lesson '%s' does not fit its card" % id)
+			lowest = c.position.y + tall
+	for c: Control in guide.step.press:
+		if Coach.ready(c) and c.get_global_rect().intersection(card).get_area() > c.size.x * c.size.y * 0.12:
+			found.append("lesson '%s' covers what it asks for" % id)
 
 
 func _inspect(node: Node, found: PackedStringArray) -> void:
@@ -134,7 +156,7 @@ func _inspect(node: Node, found: PackedStringArray) -> void:
 	for c in node.get_children():
 		if not c is Control or not c.visible or c.is_queued_for_deletion():
 			continue
-		if c is GameButton or c is CoachCard or c is CharmPanel:
+		if c is GameButton or c is CharmPanel:
 			for other in solid:
 				var shared := (other as Control).get_rect().intersection(c.get_rect())
 				if shared.size.x > 1.5 and shared.size.y > 1.5:
@@ -152,7 +174,7 @@ func _inspect_label(l: Label, card: Node, found: PackedStringArray) -> void:
 	if not wraps:
 		if f.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > l.size.x + 2.0:
 			found.append("'%s' is wider than its place" % l.text)
-	elif card is CoachCard or card is CharmPanel or card is ShopCard or card is CharmTile or card is Paper:
+	elif card is CharmPanel or card is ShopCard or card is CharmTile or card is Paper:
 		var tall := Style.text_height(l, l.size.x, fs)
 		if l.max_lines_visible > 0:
 			tall = minf(tall, l.max_lines_visible * f.get_height(fs))
@@ -162,7 +184,7 @@ func _inspect_label(l: Label, card: Node, found: PackedStringArray) -> void:
 
 
 static func _words(c: Control) -> String:
-	return c.title.text if c is GameButton else (c._title.text if c is CoachCard else "the charm panel")
+	return c.title.text if c is GameButton else "the charm panel"
 
 
 ## The first visible button whose label starts with `text`, on the open sheet or else on the screen.

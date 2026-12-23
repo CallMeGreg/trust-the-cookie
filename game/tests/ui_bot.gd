@@ -108,9 +108,10 @@ func _act() -> void:
 	if pad:
 		await _press_pad()
 		return
-	var targets: Array = []
-	var root: Node = main.sheet if main.sheet else main.screen
-	_collect(root, targets)
+	if main.guide.busy() and rng.below(6) == 0:
+		await _tap_in_the_dark()
+		return
+	var targets := _targets()
 	if targets.is_empty():
 		last_action = "waiting"
 		await frames(4)
@@ -136,12 +137,24 @@ func _act() -> void:
 		await _drag()
 
 
+## Whatever is out of the light of a lesson must not react.
+func _tap_in_the_dark() -> void:
+	var at := Vector2(rng.below(int(main.units.x)), rng.below(int(main.units.y)))
+	if main._moving or main.sheet or not main.guide._has_point(at) or main.guide._next.get_global_rect().has_point(at):
+		return
+	last_action = "a tap at %s during lesson '%s'" % [at, main.guide.step.id]
+	var before := _state()
+	await tap(at)
+	if _state() != before:
+		problems.append("%s changed %s to %s" % [last_action, before, _state()])
+
+
 ## Everything the player has done and chosen, and where.
 func _state() -> Array:
 	var sheet: Variant = main.sheet.get_script().get_global_name() if main.sheet else null
 	var chosen := main.screen.keep()
 	chosen.erase("scroll")
-	return [App.run.s.commands.size() if App.run else -1, main.screen_name, sheet, main._moving, chosen]
+	return [App.run.s.commands.size() if App.run else -1, main.screen_name, sheet, main._moving, App.profile.heard.size(), chosen]
 
 
 ## An impatient second tap in the same place. If the first one pressed a button that did something, it must do nothing.
@@ -171,12 +184,9 @@ func _turn_device() -> void:
 
 ## Whatever the screen, there must be something left to press.
 func _check_way_on() -> void:
-	var targets: Array = []
-	_collect(main.sheet if main.sheet else main.screen, targets, true)
-	if targets.is_empty() and main.screen_name != "won" and not main._moving:
-		await frames(40)
-		_collect(main.sheet if main.sheet else main.screen, targets, true)
-		if targets.is_empty():
+	if _targets(true).is_empty() and main.screen_name != "won" and not main._moving:
+		await frames(100)
+		if _targets(true).is_empty():
 			problems.append("nothing to press on '%s' after %s" % [main.screen_name, last_action])
 
 
@@ -199,7 +209,21 @@ func _press_pad() -> void:
 		await frames(1 + rng.below(3))
 
 
-## With `all`, also what the bot itself seldom presses.
+## What can be pressed right now, as [control, name, whether it leads on]. With `all`, also what the bot itself seldom presses.
+func _targets(all := false) -> Array:
+	var out: Array = []
+	var guide := main.guide
+	if main.sheet or not guide.busy():
+		_collect(main.sheet if main.sheet else main.screen, out, all)
+	elif guide._shown:
+		for c: Control in ([guide._next] if guide.step.ask == "" else guide.step.press.filter(Coach.ready)):
+			out.append([c, "lesson '%s'" % guide.step.id, c is GameButton])
+		var pause := main.screen.pause_button()
+		if pause and rng.below(25) == 0:
+			out.append([pause, "glyph Pause", false])
+	return out
+
+
 func _collect(node: Node, out: Array, all := false) -> void:
 	for c in node.get_children():
 		if c is Control and not c.visible:

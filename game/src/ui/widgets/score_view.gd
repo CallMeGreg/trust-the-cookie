@@ -379,6 +379,10 @@ func _finish_goal(animate: bool) -> void:
 		Sfx.play("day_lost", 0.0, 1.0, 0.1)
 
 
+func is_telling() -> bool:
+	return _playing
+
+
 ## First tap finishes the animation, the next moves on.
 func advance() -> void:
 	if _playing:

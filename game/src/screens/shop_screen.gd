@@ -19,7 +19,6 @@ var _scroll := ScrollContainer.new()
 var _page := Control.new()
 var _fresh := GameButton.new("Fresh batch", GameButton.Look.DARK, " ")
 var _go := GameButton.new("", GameButton.Look.PRIMARY)
-var _coach := CoachCard.new()
 var _kind := Item.NONE
 var _index := -1
 var _gap := -1  # where the fortune being dragged would land
@@ -73,22 +72,11 @@ func build() -> void:
 		_fortunes.append(f)
 		_page.add_child(f)
 	_page.add_child(_ticket)
-	for c: Control in [_fresh, _go, _coach]:
+	for c: Control in [_fresh, _go]:
 		add_child(c)
 	_fresh.pressed.connect(_second)
 	_go.pressed.connect(_first)
-	_coach.show_note(_note())
 	_refresh()
-
-
-func _note() -> Dictionary:
-	if not s.lesson:
-		return {}
-	match s.day:
-		1: return {"title": "The first cookie is free.", "text": "Crack it and keep one of three fortunes. They change the rules for the rest of the run.", "step": 0} if not s.sealed[0].sold else {}
-		2: return {"title": "Charms work once.", "text": "The clover is free. It gives one extra send-back on a day you need it.", "step": 0} if not s.shop_charms[0].sold else {}
-		3: return {"title": "Special orders change the odds.", "text": "One per visit. Extra spicy is free this time: +3 Heat on one lucky number, for good.", "step": 0} if not s.order_done else {}
-	return {}
 
 
 func _refresh() -> void:
@@ -232,7 +220,6 @@ func _second() -> void:
 func _drop_pick() -> void:
 	_kind = Item.NONE
 	_index = -1
-	_coach.show_note(_note())
 	_refresh()
 	arrange()
 
@@ -321,10 +308,6 @@ func _arrange_tall() -> void:
 	put(_fresh, x, bottom, w * 0.36, 54)
 	put(_go, x + w * 0.36 + 10.0, bottom, w * 0.64 - 10.0, 54)
 	bottom -= gap
-	if _coach.visible:
-		var note := 90.0 * minf(App.settings.text_scale(), 1.35)
-		put(_coach, x, bottom - note - 2.0, w, note)
-		bottom -= note + 8.0
 	var top := 56.0 if not big else 72.0
 	put(_tomorrow, x, y, w, top)
 	y += top + gap
@@ -401,7 +384,6 @@ func _arrange_wide() -> void:
 	var bottom := area.end.y - 58.0
 	put(_fresh, x, bottom, 190, 58)
 	put(_go, x + w - 290.0, bottom, 290, 58)
-	put(_coach, x + 210.0, bottom - 18.0, w - 520.0, 78)
 	put(_scroll, x - 12.0, y, w + 24.0, bottom - 16.0 - y)
 	_page.custom_minimum_size = Vector2(w + 24.0, bottom - 16.0 - y)
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -444,6 +426,10 @@ func enter() -> void:
 	for i in items.size():
 		if items[i].visible:
 			Juice.arrive(items[i], Vector2(0, 18), 0.02 + i * 0.03, 0.3)
+
+
+func pause_button() -> Control:
+	return _bar.action
 
 
 func back() -> void:

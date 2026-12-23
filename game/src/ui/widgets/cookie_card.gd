@@ -127,6 +127,20 @@ func settle(delay: float) -> void:
 	Juice.tween(self).tween_method(wobble, 0.0, 1.0, 0.55).set_delay(delay)
 
 
+## Under a finger, perhaps on its way somewhere.
+func is_held() -> bool:
+	return _press != Vector2.INF
+
+
+## With everything that sticks out, where it is right now.
+func whole_rect() -> Rect2:
+	var r := get_global_rect()
+	if _luck.visible:
+		r = r.merge(_luck.get_global_rect())
+	r.position += offset_transform_position
+	return r.grow(size.x * (offset_transform_scale.x - 1.0) * 0.5)
+
+
 func slip_rect() -> Rect2:
 	return _slip.get_global_rect()
 

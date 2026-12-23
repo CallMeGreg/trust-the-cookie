@@ -184,6 +184,10 @@ func enter() -> void:
 	Juice.arrive(_hint, Vector2(0, 8), 0.4, 0.4)
 
 
+func hush(on: bool) -> void:
+	_title.modulate.a = 0.0 if on else 1.0
+
+
 func back() -> void:
 	main.open_sheet(PauseSheet.new())
 

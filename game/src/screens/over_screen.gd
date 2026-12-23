@@ -44,9 +44,7 @@ func build() -> void:
 	for c: Control in [_shadow, _art, _title, _goal, _head, _note, _again, _new, _full]:
 		add_child(c)
 	_again.pressed.connect(_same_seed)
-	_new.pressed.connect(func() -> void:
-		App.finish()
-		main.show_screen("ticket"))
+	_new.pressed.connect(main.new_run)
 	_full.pressed.connect(func() -> void: main.open_sheet(SummarySheet.new(s)))
 
 
@@ -60,6 +58,8 @@ func _same_seed() -> void:
 	var old := s
 	App.finish()
 	if old.lesson:
+		if not App.profile.taught:
+			App.profile.start_lessons()
 		App.start(RunController.begin_lesson(old.seed_text))
 	else:
 		App.start(RunController.begin(old.seed_text, old.seat, old.shape, old.first_fortune))

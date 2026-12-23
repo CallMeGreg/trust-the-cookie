@@ -6,6 +6,7 @@ const SHAPE := Content.Shape.NEIGHBORS
 const TICKET: Array[int] = [7, 8, 9, 22, 23, 24]
 const FORTUNE := Content.Fortune.C06
 const CURSE_DAY_3 := Content.Curse.FATE_SEALED
+const LAST := "done"  # the lesson after which the player is on their own
 
 
 static func box_open(s: RunState) -> bool:

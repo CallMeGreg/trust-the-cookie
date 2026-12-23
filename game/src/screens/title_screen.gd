@@ -28,7 +28,7 @@ func build() -> void:
 		_add("Continue", GameButton.Look.PRIMARY, where, main.follow_run)
 		_add("New run", GameButton.Look.DARK, "", _ask_new_run)
 	elif not App.profile.taught:
-		_add("Take a seat", GameButton.Look.PRIMARY, "", _first_run)
+		_add("Take a seat", GameButton.Look.PRIMARY, "", main.new_run)
 	else:
 		_add("New run", GameButton.Look.PRIMARY, "", main.show_screen.bind("ticket"))
 	_add("Journal", GameButton.Look.DARK, "", main.show_screen.bind("journal"))
@@ -120,11 +120,6 @@ func enter() -> void:
 	Juice.arrive(_logo, Vector2(0, 14), 0.1, 0.7)
 	for i in _buttons.size():
 		Juice.arrive(_buttons[i], Vector2(0, 16), 0.3 + i * 0.06, 0.4)
-
-
-func _first_run() -> void:
-	App.start(RunController.begin_lesson(App.new_seed()))
-	main.follow_run()
 
 
 func _ask_new_run() -> void:

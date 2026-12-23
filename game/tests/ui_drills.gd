@@ -362,6 +362,176 @@ func drill_giving_up_and_starting_over() -> void:
 	_expect(main.screen_name == "ticket" and App.run == null, "starting over led to " + main.screen_name)
 
 
+# --- The first run ----------------------------------------------------------------------------------------------------
+
+const LESSONS: PackedStringArray = ["target", "plate", "ticket", "pick", "crack", "meal", "factors", "miss", "neighbor", "patterns", "gap",
+	"fortune", "futures", "sum", "growth", "sealed", "keep", "loop", "two", "box", "later", "send", "done"]
+
+
+func _begin_lessons() -> void:
+	await _stage("title_new")
+	await tap(center(button("Take a seat")))
+	await _settle()
+	_expect(main.screen_name == "how" and App.run == null, "the first run starts with " + main.screen_name)
+	await tap(center(button("Show me")))
+	await _settle()
+
+
+## Plays on until something is explained, and says what.
+func _next_lesson() -> String:
+	for i in 40:
+		await frames(15)
+		if main.guide._shown:
+			return main.guide.step.id
+		if main._moving or main.guide.busy() or (main.screen_name == "table" and main.screen._score):
+			continue
+		match main.screen_name:
+			"dawn": await tap(center(button("Sit down")))
+			"shop": await tap(center(button("Start day")))
+			"slips": await tap(center(main.screen._cookie), 40)
+			"table":
+				await tap(center(main.screen._plate().cards[0]))
+				await _settle()
+				await tap(center(button("Crack")))
+	return ""
+
+
+func _do_as_told() -> void:
+	var step := main.guide.step
+	await tap(center(main.guide._next if step.ask == "" else step.press.filter(Coach.ready).back()))
+
+
+func _go_to_lesson(id: String) -> void:
+	await _begin_lessons()
+	for step in LESSONS.size() * 2:
+		if await _next_lesson() == id:
+			return
+		if main.guide._shown:
+			await _do_as_told()
+	_expect(false, "the drill never got to lesson '%s'" % id)
+
+
+func _so_far() -> Array:
+	return [main.screen_name, main.sheet, App.profile.heard.size(), App.run.s.commands.size(), main.screen.keep()]
+
+
+## Presses everything except what a lesson asks for.
+func _poke_around() -> void:
+	var guide := main.guide
+	var open: Array = guide.step.press + [guide._next, main.screen.pause_button()]
+	var before := _so_far()
+	for c: Control in main.screen.find_children("*", "Control", true, false):
+		var at := center(c)
+		if not c.is_visible_in_tree() or c.mouse_filter != Control.MOUSE_FILTER_STOP:
+			continue
+		if open.any(func(o: Control) -> bool: return o and o.is_visible_in_tree() and o.get_global_rect().has_point(at)):
+			continue
+		await tap(at)
+		await frames(1)
+		if _so_far() != before:
+			problems.append("during lesson '%s' something else could be pressed at %s" % [guide.step.id, at])
+			return
+
+
+func drill_the_first_run_teaches_everything_in_order() -> void:
+	for way: String in ["by touch", "by keyboard"]:
+		App.settings.values.text_size = 0 if way == "by touch" else 2
+		await _begin_lessons()
+		var order: PackedStringArray = []
+		for step in LESSONS.size() * 2:
+			if App.profile.taught:
+				break
+			var id := await _next_lesson()
+			if order.is_empty() or order[-1] != id:
+				order.append(id)
+			if id == "":
+				break
+			_look("%s, lesson '%s'" % [way, id])
+			if way == "by touch":
+				await _poke_around()
+				await _do_as_told()
+			else:
+				await press_key(KEY_ENTER)
+			await frames(2)
+		_expect(order == LESSONS, "%s the lessons were %s" % [way, order])
+		await _settle()
+		_expect(not main.guide.busy() and App.run.s.day == 2 and App.run.s.phase == Phase.TABLE, "%s: nobody is on their own after the last lesson" % way)
+		main.show_screen("title")
+		await _settle()
+		App.run = null
+		main.new_run()
+		await _settle()
+		_expect(main.screen_name == "ticket", "%s: the next run starts with %s" % [way, main.screen_name])
+		turn()
+	App.settings.values.text_size = 0
+
+
+func drill_a_lesson_survives_interruptions() -> void:
+	for id: String in ["ticket", "crack", "sum", "keep"]:
+		await _go_to_lesson(id)
+		var before := App.profile.heard.size()
+		for what: String in ["turning", "turning back", "the menu", "the settings"]:
+			if what.begins_with("turning"):
+				turn()
+			else:
+				if main.screen.pause_button():
+					await tap(center(main.screen.pause_button()))
+				else:
+					await press_key(KEY_ESCAPE)
+				await _settle()
+				_expect(main.sheet is PauseSheet, "no menu during lesson '%s'" % id)
+				if what == "the menu":
+					await press_key(KEY_ESCAPE)
+				else:
+					await tap(center(button("Settings")))
+					await _settle()
+					await tap(center(main.screen._bar._back))
+			await _settle()
+			await _settle()
+			_expect(main.guide._shown and main.guide.step.id == id and App.profile.heard.size() == before, "%s: lesson '%s' became '%s'" % [what, id, main.guide.step.get("id", "nothing")])
+			_look("after %s, lesson '%s'" % [what, id])
+
+
+func drill_double_tap_on_next_reads_one_lesson() -> void:
+	for pair: Array in [["plate", "ticket"], ["factors", "miss"], ["patterns", "gap"]]:
+		await _go_to_lesson(pair[0])
+		var before := App.profile.heard.size()
+		await _double_tap(center(main.guide._next))
+		await _settle()
+		_expect(App.profile.heard.size() == before + 1 and main.guide.step.id == pair[1], "a double tap skipped from '%s' to '%s'" % [pair[0], main.guide.step.id])
+		_expect(main.screen.picked == -1, "the second tap on Next in '%s' picked a cookie" % pair[0])
+
+
+func drill_dragging_during_a_lesson() -> void:
+	await _go_to_lesson("pick")
+	var before := _moves()
+	var row := center(main.screen._meal[1])
+	await drag(center(main.screen._plate().cards[1]), row)
+	await _settle()
+	_expect(_moves() == before and main.guide.step.id == "pick", "a cookie in the dark could be dragged")
+	await drag(center(main.screen._plate().cards[0]), row)
+	_expect(_moves() == before + 1 and await _next_lesson() == "meal", "dragging the 7 to the meal did not crack it")
+	await _go_to_lesson("two")
+	await drag(center(main.screen._plate().cards[0]), center(main.screen._box))
+	await _settle()
+	_expect(not App.run.s.boxed() and main.guide.step.id == "two", "a cookie could be boxed before the box was explained")
+
+
+func drill_giving_up_the_first_run_brings_the_lessons_back() -> void:
+	await _go_to_lesson("factors")
+	await tap(center(main.screen._pause))
+	await _settle()
+	await tap(center(button("Give up this run")))
+	await _settle()
+	await tap(center(button("Give up")))
+	await _settle()
+	await tap(center(button("New run")))
+	await _settle()
+	_expect(main.screen_name == "how", "after giving up the first run the next one starts with " + main.screen_name)
+	await tap(center(button("Show me")))
+	_expect(await _next_lesson() == "target" and App.profile.heard.is_empty(), "the lessons did not start over")
+
+
 # --- Mouse and keyboard -----------------------------------------------------------------------------------------------
 
 func drill_enter_after_clicking_send_back() -> void:

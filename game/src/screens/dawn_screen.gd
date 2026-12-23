@@ -138,6 +138,10 @@ func _gui_input(event: InputEvent) -> void:
 			_sit()
 
 
+func pause_button() -> Control:
+	return _bar.action
+
+
 func back() -> void:
 	main.open_sheet(PauseSheet.new())
 

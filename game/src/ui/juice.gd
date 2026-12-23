@@ -21,6 +21,11 @@ static func tween(node: Node) -> Tween:
 	return t
 
 
+## Something is still on its way.
+static func moving() -> bool:
+	return _live.any(func(t: Tween) -> bool: return t.is_valid() and t.is_running() and t.get_loops_left() >= 0)
+
+
 ## Jumps every running animation to its end.
 static func finish_all() -> void:
 	Sfx.hush(true)

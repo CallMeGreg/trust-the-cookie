@@ -1,7 +1,7 @@
 class_name Staging
 ## Puts the game into the situations drawn in the wireframes and mockups.
 
-const ALL: PackedStringArray = ["title", "title_new", "ticket", "first_fortune", "dawn", "dawn_curse", "dawn_fog", "dawn_storm", "dawn_clear",
+const ALL: PackedStringArray = ["title", "title_new", "how", "ticket", "first_fortune", "dawn", "dawn_curse", "dawn_fog", "dawn_storm", "dawn_clear",
 	"first_plate", "two_futures", "table", "table_pick", "table_boxing", "table_boxing_three", "table_last", "charm", "charm_pick", "bag", "patterns", "fortune", "factor",
 	"scored", "lucky_break", "check", "check_first", "house", "shop", "shop_calm", "shop_first", "shop_pick", "slips_sealed", "slips", "order", "order_sub",
 	"replace", "over", "won", "journal", "journal_numbers", "journal_slips", "settings", "glossary", "pause", "seats"]
@@ -145,6 +145,9 @@ static func stage(scene: String, main: Main) -> void:
 		"title_new":
 			App.profile.taught = false
 			main._swap("title", false)
+		"how":
+			App.profile.taught = false
+			main._swap("how", false)
 		"ticket":
 			load("res://src/screens/ticket_screen.gd").seed_text = "7K4-QXL"
 			main._swap("ticket", false)
