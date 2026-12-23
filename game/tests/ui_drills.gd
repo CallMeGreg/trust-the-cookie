@@ -23,6 +23,7 @@ func _ready() -> void:
 		(view as SubViewport).size = PHONE
 		touch = true
 		App.settings.values.speed = Settings.Speed.NORMAL
+		seed(1)  # new runs get their seeds from here, so that a drill always plays the same
 		await call(name_)
 		problems.append_array(watch.seen)
 		if problems.is_empty():
