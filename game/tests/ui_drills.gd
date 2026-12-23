@@ -626,6 +626,29 @@ func drill_every_lesson_fits_every_window() -> void:
 	App.settings.values.text_size = 0
 
 
+## Which fortunes the first cookie hides is up to the seed. The three longest leave the least room.
+func drill_the_longest_first_cookie_leaves_room_for_words() -> void:
+	App.settings.values.text_size = 2
+	(view as SubViewport).size = Vector2i(750, 1334)
+	await _go_to_lesson("keep")
+	var width: float = main.screen._slips[0].size.x
+	var heights := {}
+	for f in Content.fortunes.size():
+		if Content.fortunes[f].rarity == Content.Rarity.COMMON:
+			main.screen._slips[0].show_fortune(f)
+			heights[f] = main.screen._slips[0].natural_height(width)
+	var longest := heights.keys()
+	longest.sort_custom(func(a: int, b: int) -> bool: return heights[a] > heights[b])
+	App.run.s.slips.assign(longest.slice(0, 3))
+	main._swap("slips", false)
+	_open_and_choose()
+	await _settle()
+	_expect(main.guide._shown and main.guide.step.id == "keep", "the lesson is gone")
+	for c: Control in main.guide.step.press:
+		_expect(not c.get_global_rect().intersects(main.guide._card.get_rect()), "the words lie on %s" % _words(c))
+	App.settings.values.text_size = 0
+
+
 func drill_giving_up_the_first_run_brings_the_lessons_back() -> void:
 	await _go_to_lesson("factors")
 	await tap(center(main.screen._pause))

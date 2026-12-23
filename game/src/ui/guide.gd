@@ -210,33 +210,44 @@ func _pause_place() -> Rect2:
 	return pause.get_global_rect() if pause and pause.is_visible_in_tree() else Rect2()
 
 
+## Smaller words before anything that is to be pressed gets covered.
 func _place_card() -> void:
 	var room := main.area
 	var w := minf(room.size.x, WIDEST)
+	for shrink: float in [1.0, 0.9, 0.8, 0.7]:
+		var h := _set_words(w, shrink)
+		if h > room.size.y * 0.42 and shrink > 0.7:
+			continue
+		_card.size = Vector2(w, h)
+		if _covers(_card.get_rect()) or not room.grow(1.0).encloses(_card.get_rect()):
+			_card.position = _free_place(Vector2(w, h), room)
+		if not _buttons().any(func(button: Rect2) -> bool: return button.intersects(_card.get_rect())):
+			return
+
+
+## Puts the words below each other and returns how tall the card gets.
+func _set_words(w: float, shrink: float) -> float:
 	var inner := w - PAD * 2.0
 	var button := 46.0 if _next.visible else 0.0
-	var sizes := [17.0, 15.0, 15.5]
-	var h := 0.0
-	for shrink: float in [1.0, 0.9, 0.8, 0.7]:
-		h = PAD
-		for i in 3:
-			var l: Label = [_title, _text, _ask][i]
-			if l.text == "":
-				continue
-			var fs := roundi(Style.px(sizes[i]) * shrink)
-			l.add_theme_font_size_override("font_size", fs)
-			var tall := Style.text_height(l, inner, fs)
-			l.position = Vector2(PAD, h - 3.0)
-			l.size = Vector2(inner, tall)
-			h += tall + 6.0
-		h += (button + 4.0 if button > 0.0 else 0.0) + PAD - 8.0
-		if h < room.size.y * 0.42:
-			break
+	var h := PAD
+	for line: Array in [[_title, 17.0], [_text, 15.0], [_ask, 15.5]]:
+		var l: Label = line[0]
+		if l.text == "":
+			continue
+		var fs := roundi(Style.px(line[1]) * shrink)
+		l.add_theme_font_size_override("font_size", fs)
+		var tall := Style.text_height(l, inner, fs)
+		l.position = Vector2(PAD, h - 3.0)
+		l.size = Vector2(inner, tall)
+		h += tall + 6.0
+	h += (button + 4.0 if button > 0.0 else 0.0) + PAD - 8.0
 	_next.position = Vector2(w - PAD - 120.0, h - PAD - button + 4.0)
 	_next.size = Vector2(120.0, button)
-	_card.size = Vector2(w, h)
-	if _covers(_card.get_rect()) or not room.grow(1.0).encloses(_card.get_rect()):
-		_card.position = _free_place(Vector2(w, h), room)
+	return h
+
+
+func _buttons() -> Array:
+	return step.press.filter(Coach.ready).map(func(c: Control) -> Rect2: return c.get_global_rect())
 
 
 ## As close as possible to what it is about. If there is no room beside it, some of it is covered, but never what is to be
@@ -245,7 +256,7 @@ func _free_place(box: Vector2, room: Rect2) -> Vector2:
 	var middle := room.position + (room.size - box) / 2.0
 	if _holes.is_empty():
 		return middle
-	var buttons: Array = step.press.filter(Coach.ready).map(func(c: Control) -> Rect2: return c.get_global_rect())
+	var buttons := _buttons()
 	var pause := _pause_place()
 	var best := middle
 	var least := INF
