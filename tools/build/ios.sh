@@ -51,6 +51,9 @@ xcode_project() {
 	plutil -replace UISupportedInterfaceOrientations~ipad -json \
 		"[\"$portrait\", \"${portrait}UpsideDown\", \"${landscape}Left\", \"${landscape}Right\"]" "$plist"
 
+	# "Trust the Cookie" only just fits under an icon. Beside the dot of a TestFlight or updated app it becomes "TrusttheCo...".
+	plutil -replace CFBundleDisplayName -string "$ICON_NAME" "$plist"
+
 	# The exporter asks for these with an empty reason even though nothing in the app can use them.
 	plutil -remove NSCameraUsageDescription "$plist"
 	plutil -remove NSPhotoLibraryUsageDescription "$plist"

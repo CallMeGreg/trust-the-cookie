@@ -52,11 +52,11 @@ find_godot() {
 	esac
 }
 
-# flavor <test|prod>: the two apps that live side by side.
+# flavor <test|prod>: the two apps that live side by side. ICON_NAME is what a phone shows under the icon.
 flavor() {
 	case $1 in
-		test) APP_NAME="Cookie Test" SLUG=CookieTest BUNDLE_ID=com.callmegreg.trustthecookie.test PRESET_SUFFIX=" Test" ;;
-		prod) APP_NAME="Trust the Cookie" SLUG=TrustTheCookie BUNDLE_ID=com.callmegreg.trustthecookie PRESET_SUFFIX="" ;;
+		test) APP_NAME="Cookie Test" ICON_NAME="Cookie Test" SLUG=CookieTest BUNDLE_ID=com.callmegreg.trustthecookie.test PRESET_SUFFIX=" Test" ;;
+		prod) APP_NAME="Trust the Cookie" ICON_NAME="Cookie" SLUG=TrustTheCookie BUNDLE_ID=com.callmegreg.trustthecookie PRESET_SUFFIX="" ;;
 		*) die "Say test or prod, not '$1'." ;;
 	esac
 }
