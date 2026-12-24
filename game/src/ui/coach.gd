@@ -5,7 +5,7 @@ class_name Coach
 
 ## The lesson of this moment, or an empty dictionary:
 ##   id, at    names it, and the moment it belongs to
-##   title, text, ask    `ask` is what to do; without it the lesson only has to be read
+##   title, text, ask    `ask` is what to do; without it the lesson only has to be read. `text` can be empty
 ##   show      what stays lit: a control, a rectangle, or an array of controls that belong together
 ##   press     what may be pressed; the last of them is what an accept key presses
 ##   aim       which of several things to press is picked at the moment, for the arrow keys
@@ -78,7 +78,7 @@ static func _first_meal(t: Screen, run: RunController) -> Array:
 			return [
 				_tell("plate", "A plate brings three cookies.", "You crack one of them. The others are cleared away and the next plate comes.", [plate]),
 				_tell("ticket", "This is your ticket.", "Six lucky numbers for the whole run. Crack a cookie with one of these numbers and it is a hit.", [t._ticket]),
-				_have("pick", "7 is on your ticket.", "Picking a cookie only shows what it would do. Tap it again and you let go of it.", "Tap the 7.", [seven], seven),
+				_have("pick", "7 is on your ticket.", "", "Tap the 7.", [seven], seven),
 			]
 		1:
 			return [

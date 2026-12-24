@@ -139,6 +139,7 @@ func _say() -> void:
 	_next.title.maximum_font_size = Style.px(16)
 	_title.text = step.title
 	_text.text = step.text
+	_text.visible = step.text != ""
 	_ask.text = step.ask
 	_ask.visible = step.ask != ""
 	_next.visible = step.ask == ""
