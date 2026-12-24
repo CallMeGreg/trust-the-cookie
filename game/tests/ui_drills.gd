@@ -732,6 +732,28 @@ func drill_every_effect_ends() -> void:
 
 # --- Reading ----------------------------------------------------------------------------------------------------------
 
+func drill_the_header_of_the_table_has_room() -> void:
+	for way: String in ["upright", "small", "sideways"]:
+		(view as SubViewport).size = {"upright": PHONE, "small": Vector2i(750, 1334), "sideways": TABLET}[way]
+		for text in 3:
+			App.settings.values.text_size = text
+			for meal in 3:
+				await Staging.stage("table", main)
+				App.run.s.meal_index = meal
+				App.run.s.day = 12
+				App.run.s.cash = 128
+				main._swap("table", false)
+				await frames(2)
+				var t := main.screen
+				var where := "%s, text size %d, %s" % [way, text, Content.MEAL_NAMES[meal]]
+				var day: float = t._header.position.x + Draw.width(t._header.text, Style.px(16), Style.Face.BLACK)
+				var words: float = t._header_sub.get_rect().end.x if t._header_sub.visible else day
+				_expect(words < t._money.position.x and t._money.get_rect().end.x < t._bag.get_rect().get_center().x - GameButton.Glyph.KEY / 2.0,
+						"%s: the header runs into the money" % where)
+				_expect(t._pause.get_rect().get_center().y + GameButton.Glyph.KEY / 2.0 <= t._goal.position.y, "%s: the buttons lie on the target" % where)
+	App.settings.values.text_size = 0
+
+
 func drill_every_fortune_can_be_read() -> void:
 	var all := range(Content.fortunes.size())
 	for text in 3:

@@ -147,28 +147,29 @@ func _on_down() -> void:
 		Juice.tween(self).tween_property(self, "offset_transform_scale", Vector2.ONE * 0.975, 0.05)
 
 
-## An icon-only button with a full 44-point target.
+## An icon-only button with a full 44-point target. A raised one sits on a key of its own, so that it still looks like
+## something to press among the numbers of a header.
 class Glyph:
 	extends Button
 
+	const KEY := 36.0  # what is seen of a raised one; what can be tapped is larger
+
+	var tint := Style.CREAM
 	var _icon: Texture2D
 	var _size := 23.0
-	var tint := Style.CREAM
+	var _raised := false
 
-	## `icon_` names a line icon, or one of the painted sprites.
-	func _init(icon_: String, label_: String) -> void:
-		if icon_.begins_with("sprites/"):
-			_icon = Style.texture(icon_)
-			_size = 29.0
-			tint = Color.WHITE
-		else:
-			_icon = Style.icon(icon_)
+	func _init(icon_: String, label_: String, raised := false) -> void:
+		_icon = Style.icon(icon_)
+		if raised:
+			_raised = true
+			_size = 24.0
+			tint = Style.GOLD
 		accessibility_name = label_
 		tooltip_text = label_
 		custom_minimum_size = Vector2(50, 50)  # 44 points even on the smallest phone, where the layout is scaled down
-		for state: String in ["normal", "hover", "pressed", "disabled"]:
+		for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 			add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		add_theme_stylebox_override("focus", GameButton.focus_ring())
 		button_down.connect(func() -> void:
 			Haptics.tap(Haptics.Tap.LIGHT)
 			Sfx.play("button"))
@@ -176,5 +177,21 @@ class Glyph:
 		mouse_exited.connect(queue_redraw)
 
 	func _draw() -> void:
+		var face := Rect2(Vector2.ZERO, size)
+		var down := Vector2.ZERO
+		if _raised:
+			down.y = 1.0 if button_pressed else 0.0
+			face = Rect2((size - Vector2(KEY, KEY)) / 2.0 + down, Vector2(KEY, KEY))
+			draw_style_box(_key(), face)
+		if has_focus(true):
+			draw_style_box(GameButton.focus_ring(), face)
 		var c := tint.lightened(0.25) if is_hovered() else tint
-		Draw.icon(self, size / 2.0, _size - 1.0 if button_pressed else _size, _icon, Color(c, 0.35) if disabled else c)
+		Draw.icon(self, size / 2.0 + down, _size - 1.0 if button_pressed else _size, _icon, Color(c, 0.35) if disabled else c)
+
+	func _key() -> StyleBoxFlat:
+		var s := Style.box(Color("1a0905") if button_pressed else Color("3a1a0f"), Color(Style.GOLD, 0.95 if is_hovered() else 0.7), 1.4, 11.0)
+		if not button_pressed:
+			s.shadow_color = Color(0, 0, 0, 0.45)
+			s.shadow_size = 4
+			s.shadow_offset = Vector2(1, 3)
+		return s

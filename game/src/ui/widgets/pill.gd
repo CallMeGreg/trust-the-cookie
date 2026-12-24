@@ -23,6 +23,11 @@ static func price(amount: int) -> Pill:
 	return Pill.new("free" if amount == 0 else Style.money(amount), Style.GOLD, Color("2a1409"), 14.0)
 
 
+## Money where nothing is for sale: only the number, because next to buttons a capsule looks like one more of them.
+static func plain(text_ := "") -> Pill:
+	return Pill.new(text_, Color.TRANSPARENT, Style.GOLD_LIGHT, 16.0)
+
+
 func set_text(value: String) -> void:
 	text = value
 	queue_redraw()
@@ -31,7 +36,7 @@ func set_text(value: String) -> void:
 func natural() -> Vector2:
 	var s := Style.px(font_size)
 	var w := Draw.width(text, s, Style.Face.BLACK)
-	return Vector2(w + s * 1.15 + (s * 1.2 if icon else 0.0), s * 1.62)
+	return Vector2(w + (s * 1.15 if fill.a > 0.0 else 0.0) + (s * 1.2 if icon else 0.0), s * 1.62)
 
 
 ## Sizes the pill to its text around a center point.

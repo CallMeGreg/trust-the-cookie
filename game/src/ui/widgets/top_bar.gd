@@ -44,8 +44,8 @@ func _place() -> void:
 	var right := size.x
 	if action:
 		action.size = Vector2(50, 50)
-		action.position = Vector2(size.x - 37, size.y / 2.0 - 25)
-		right -= 42
+		action.position = Vector2(size.x - 43, size.y / 2.0 - 25)  # what is seen of it ends where the bar does
+		right -= 46
 	if pill:
 		pill.size = pill.natural()
 		pill.position = Vector2(right - pill.size.x, (size.y - pill.size.y) / 2.0)
