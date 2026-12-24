@@ -25,9 +25,9 @@ func build() -> void:
 	add_child(_art)
 	add_child(_frame)
 	_bar.set_title("Day %d" % s.day)
-	_bar.add_action(GameButton.Glyph.new("pause", "Pause"))
+	_bar.add_action(GameButton.Glyph.new("pause", "Pause", true))
 	_bar.action.pressed.connect(func() -> void: main.open_sheet(PauseSheet.new()))
-	_bar.add_pill(Pill.new(Style.money(s.cash), Color(0.05, 0.015, 0.01, 0.7), Style.CREAM, 14.0, Color(Style.GOLD, 0.5)))
+	_bar.add_pill(Pill.plain(Style.money(s.cash)))
 	_target.text = Style.number(s.target)
 	_label.text = "Today's target" if not wide else "Day %d · today's target" % s.day
 	_facts = [FactBox.new("Meals", str(s.meals_max))]

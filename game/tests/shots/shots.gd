@@ -5,6 +5,7 @@ extends Node
 
 const DEVICES := {
 	"phone": [Vector2i(1206, 2622), Rect2(0, 186, 1206, 2334)],  # iPhone 17 Pro
+	"14": [Vector2i(1170, 2532), Rect2(0, 141, 1170, 2289)],  # iPhone 14
 	"max": [Vector2i(1320, 2868), Rect2(0, 186, 1320, 2580)],
 	"se": [Vector2i(750, 1334), Rect2(0, 40, 750, 1294)],
 	"android": [Vector2i(1080, 2400), Rect2(0, 100, 1080, 2230)],

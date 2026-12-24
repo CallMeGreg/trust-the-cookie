@@ -15,6 +15,7 @@ const PAPER := Color("f8edd4")
 const PAPER_EDGE := Color("d8c49a")
 const CURSE_PANEL := Color(0.27, 0.055, 0.09, 0.86)
 const CURSE_LINE := Color("b8475d")
+const SCROLL_GUTTER := 12.0
 
 # High contrast swaps these.
 static var INK_SOFT := Color("6d5542")
@@ -192,7 +193,8 @@ static func text_height(l: Label, width: float, size: int) -> float:
 	return tall + l.get_theme_constant("line_spacing") * (roundi(tall / face.get_height(size)) - 1)
 
 
-## Thin and quiet, so a list reads as paper on the table and not as a window.
+## Thin and quiet, so a list reads as paper on the table and not as a window. The container keeps no room for a bar this thin
+## and draws it over what is in the list: make the container wider than the list by SCROLL_GUTTER.
 static func dress_scroll(s: ScrollContainer) -> void:
 	var bar := s.get_v_scroll_bar()
 	bar.custom_minimum_size.x = 4

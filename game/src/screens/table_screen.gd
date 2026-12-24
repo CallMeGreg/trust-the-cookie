@@ -15,9 +15,9 @@ var busy := false
 
 var _header := Style.label("", 16, Style.Face.BLACK)
 var _header_sub := Style.label("", 14, Style.Face.SANS, Style.CREAM_SOFT)
-var _money := Pill.new("", Color(0.05, 0.015, 0.01, 0.7), Style.CREAM, 14.0, Color(Style.GOLD, 0.5))
-var _bag := GameButton.Glyph.new("sprites/cookie_a.png", "Cookies left")
-var _pause := GameButton.Glyph.new("pause", "Pause")
+var _money := Pill.plain()
+var _bag := GameButton.Glyph.new("cookie", "Cookies left", true)
+var _pause := GameButton.Glyph.new("pause", "Pause", true)
 var _goal := GoalBar.new()
 var _factors := FactorPanel.new()
 var _fortunes: Array[FortuneSlip] = []
@@ -197,7 +197,7 @@ func _arrange_tall() -> void:
 	var gap := 8.0
 	var bare := _no_fortunes_yet()
 	var fortunes := 0.0 if bare else 63.0
-	var heights := {"header": 30.0 * ts, "goal": 20.0 * ts + 15.0, "factors": 54.0 * ts, "fortunes": fortunes, "ticket": 58.0, "meal": 70.0,
+	var heights := {"header": maxf(30.0 * ts, GameButton.Glyph.KEY), "goal": 20.0 * ts + 15.0, "factors": 54.0 * ts, "fortunes": fortunes, "ticket": 58.0, "meal": 70.0,
 		"tray": 92.0, "action": 88.0 * ts}
 	var used := gap * 7.0
 	for k: String in heights:
@@ -308,13 +308,14 @@ func _arrange_wide() -> void:
 func _place_header(x: float, y: float, w: float, h: float) -> void:
 	_header.position = Vector2(x, y)
 	_header.size = Vector2(w, h)
-	var tw := Draw.width(_header.text, Style.px(16), Style.Face.BLACK)
-	put(_header_sub, x + tw + 8.0, y, 80.0, h)
-	put(_pause, x + w - 37.0, y + h / 2.0 - 25.0, 50, 50)
-	put(_bag, x + w - 77.0, y + h / 2.0 - 25.0, 50, 50)
+	put(_pause, x + w - 43.0, y + h / 2.0 - 25.0, 50, 50)
+	put(_bag, x + w - 86.0, y + h / 2.0 - 25.0, 50, 50)
 	_money.size = _money.natural()
-	var right := x + w - (78.0 if _bag.visible else 38.0)
-	_money.position = Vector2(right - _money.size.x - 4.0, y + (h - _money.size.y) / 2.0)
+	var right := x + w - (79.0 if _bag.visible else 36.0) - 10.0
+	_money.position = Vector2(right - _money.size.x, y + (h - _money.size.y) / 2.0)
+	var from := x + Draw.width(_header.text, Style.px(16), Style.Face.BLACK) + 8.0
+	put(_header_sub, from, y, Draw.width(_header_sub.text, Style.px(14), Style.Face.SANS), h)
+	_header_sub.visible = _header_sub.get_rect().end.x < _money.position.x - 6.0  # large text leaves no room for it
 
 
 func _place_tray(r: Rect2) -> void:

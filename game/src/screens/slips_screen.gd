@@ -5,7 +5,7 @@ var run: RunController
 var s: RunState
 var _bar := TopBar.new("", false)
 var _cookie: BigCookie
-var _hint := Style.label("Hold to crack, or drag across it", 16, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
+var _hint := Style.label("Hold or slash to crack it open", 16, Style.Face.SANS, Style.CREAM_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 var _title := Style.fitted("Keep one", 28, 20, Style.Face.SERIF_BOLD)
 var _slips: Array[FortuneSlip] = []
 var _owned: Array[FortuneSlip] = []
@@ -198,7 +198,7 @@ func key(event: InputEvent) -> bool:
 		return true
 	if event.is_action("ui_accept"):
 		if not _cookie.is_broken:
-			_cookie.snap()
+			_cookie.hold_key()
 		else:
 			_take()
 		return true

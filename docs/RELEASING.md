@@ -7,6 +7,7 @@ Everything goes through the scripts in `tools/build`. Each one explains itself w
 
 |                      | Cookie Test (`test`)                  | Trust the Cookie (`prod`)        |
 |----------------------|---------------------------------------|----------------------------------|
+| Under a phone's icon | Cookie Test                           | Cookie                           |
 | Bundle id            | `com.callmegreg.trustthecookie.test`  | `com.callmegreg.trustthecookie`  |
 | For                  | play-testing                          | the App Store                    |
 | Feature tag          | `playtest`: play-test log and tools   | none                             |
@@ -34,7 +35,7 @@ To read a play-test log on the phone: Files > On My iPhone > Cookie Test > `play
 
 1. Sign in at appstoreconnect.apple.com and accept any pending agreement. Uploads fail while one is open.
 2. Apps > + > New App, twice. Both bundle ids are already registered and show up in the list. Store names must be unique across the
-   whole App Store, so the test app may need something like "Cookie Test by CallMeGreg"; the name under the icon stays "Cookie Test".
+   whole App Store, so the test app may need something like "Cookie Test by CallMeGreg"; the name under the icon stays the same.
 3. Upload each app once: `tools/build/ios.sh test upload`, `tools/build/ios.sh prod upload`. The first upload lets Xcode create a
    distribution certificate that Apple keeps in the cloud.
 4. TestFlight > Internal Testing > + : add yourself. New builds then arrive on your phone without a review. Testers outside your

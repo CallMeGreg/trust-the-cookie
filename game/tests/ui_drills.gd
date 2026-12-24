@@ -203,6 +203,57 @@ func drill_a_second_tap_never_spends() -> void:
 		_expect(main.screen_name == scene and main.screen._chosen == -1, "%s: tapping the slip again took it" % scene)
 
 
+# --- Sealed cookies ---------------------------------------------------------------------------------------------------
+
+## Opening one is worth the wait. No option may turn the hold into a tap.
+func drill_a_sealed_cookie_takes_a_hold_or_a_slash() -> void:
+	for option: Array in [["speed", Settings.Speed.CALM], ["speed", Settings.Speed.NORMAL], ["speed", Settings.Speed.FAST], ["reduce_motion", true]]:
+		var usual: Variant = App.settings.values[option[0]]
+		App.settings.values[option[0]] = option[1]
+		for wide: bool in [false, true]:
+			(view as SubViewport).size = TABLET if wide else PHONE
+			await _stage("slips_sealed")
+			var shell: Rect2 = main.screen._cookie._whole.get_global_rect()
+			var middle := shell.get_center()
+			for c: Array in [
+					["a tap", false, func() -> void: await tap(middle)],
+					["a slow tap", false, func() -> void: await tap(middle, 15)],
+					["hammering", false, func() -> void: await _hammer(middle)],
+					["a nudge", false, func() -> void: await drag(middle, middle + Vector2(40, 10))],
+					["a slash that misses", false, func() -> void: await drag(Vector2(2, shell.end.y + 20.0), Vector2(main.units.x - 2.0, shell.end.y + 20.0))],
+					["holding the table beside it", false, func() -> void: await tap(Vector2(4, main.units.y - 4.0), 60)],
+					["an interrupted touch", false, func() -> void: await _interrupted(middle)],
+					["a key", false, func() -> void: await press_key(KEY_ENTER)],
+					["a hold", true, func() -> void: await tap(middle, 40)],
+					["a held key", true, func() -> void: await press_key(KEY_ENTER, 40)],
+					["a slash", true, func() -> void: await drag(shell.position + shell.size * 0.2, shell.position + shell.size * 0.8)],
+					["a slash from the edge", true, func() -> void: await drag(Vector2(2, middle.y + 60.0), Vector2(main.units.x - 2.0, middle.y - 60.0))]]:
+				await _stage("slips_sealed")
+				await c[2].call()
+				await _settle()
+				_expect(main.screen._cookie.is_broken == c[1], "%s %s it, %s, %s %s" % [c[0], "did not open" if c[1] else "opened", "wide" if wide else "tall", option[0], option[1]])
+		App.settings.values[option[0]] = usual
+
+
+## What iOS sends when a call comes in or the notifications are pulled down.
+func _interrupted(at: Vector2) -> void:
+	point(at, true)
+	await frames(3)
+	var e := InputEventMouseButton.new()
+	e.device = InputEvent.DEVICE_ID_EMULATION
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.canceled = true
+	e.position = Vector2(-1, -1)
+	e.global_position = e.position
+	view.push_input(e)
+
+
+func _hammer(at: Vector2) -> void:
+	for i in 12:
+		await tap(at, 4)
+		await frames(4)
+
+
 # --- Dragging ---------------------------------------------------------------------------------------------------------
 
 func drill_a_dragged_fortune_bumps_the_others() -> void:
@@ -731,6 +782,53 @@ func drill_every_effect_ends() -> void:
 
 
 # --- Reading ----------------------------------------------------------------------------------------------------------
+
+func drill_the_header_of_the_table_has_room() -> void:
+	for way: String in ["upright", "small", "sideways"]:
+		(view as SubViewport).size = {"upright": PHONE, "small": Vector2i(750, 1334), "sideways": TABLET}[way]
+		for text in 3:
+			App.settings.values.text_size = text
+			for meal in 3:
+				await Staging.stage("table", main)
+				App.run.s.meal_index = meal
+				App.run.s.day = 12
+				App.run.s.cash = 128
+				main._swap("table", false)
+				await frames(2)
+				var t := main.screen
+				var where := "%s, text size %d, %s" % [way, text, Content.MEAL_NAMES[meal]]
+				var day: float = t._header.position.x + Draw.width(t._header.text, Style.px(16), Style.Face.BLACK)
+				var words: float = t._header_sub.get_rect().end.x if t._header_sub.visible else day
+				_expect(words < t._money.position.x and t._money.get_rect().end.x < t._bag.get_rect().get_center().x - GameButton.Glyph.KEY / 2.0,
+						"%s: the header runs into the money" % where)
+				_expect(t._pause.get_rect().get_center().y + GameButton.Glyph.KEY / 2.0 <= t._goal.position.y, "%s: the buttons lie on the target" % where)
+	App.settings.values.text_size = 0
+
+
+## A list that is too long for the screen brings a bar, and that must not lie on anything in the list.
+func drill_scroll_bars_have_a_place_of_their_own() -> void:
+	(view as SubViewport).size = Vector2i(750, 1334)
+	App.settings.values.text_size = 2
+	for scene: String in ["settings", "journal", "journal_numbers", "shop", "glossary", "patterns"]:
+		await _stage(scene)
+		if scene == "settings":
+			main.screen._add("Haptics", "", main.screen.get_script().Toggle.new("haptics"))  # what only a phone and Cookie Test have
+			main.screen._body.add_child(main.screen._playtest_block())
+			await _settle()
+		var bars := 0
+		for list: ScrollContainer in main.find_children("*", "ScrollContainer", true, false):
+			var bar := list.get_v_scroll_bar()
+			if not bar.is_visible_in_tree():
+				continue
+			bars += 1
+			_expect(main.get_global_rect().encloses(bar.get_global_rect()), "%s: the scroll bar leaves the screen" % scene)
+			for c: Control in list.get_child(0).find_children("*", "Control", true, false):
+				if c.is_visible_in_tree() and c.get_global_rect().intersects(bar.get_global_rect()):
+					problems.append("%s: the scroll bar lies on %s" % [scene, c.accessibility_name if c.accessibility_name != "" else str(c.name)])
+					break
+		_expect(bars > 0, "%s: the drill found nothing to scroll" % scene)
+	App.settings.values.text_size = 0
+
 
 func drill_every_fortune_can_be_read() -> void:
 	var all := range(Content.fortunes.size())

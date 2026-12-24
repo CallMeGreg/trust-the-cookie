@@ -64,6 +64,7 @@ apk() {
 	set_option "$preset" gradle_build/use_gradle_build false
 	set_option "$preset" gradle_build/export_format 0
 	set_option "$preset" gradle_build/target_sdk '""' # the prebuilt template already targets Android 16 (36)
+	set_option "$preset" package/name "\"$ICON_NAME\""
 	export_game debug "$preset" "$file"
 	say "$file"
 	if [ "$("$sdk/platform-tools/adb" get-state 2>/dev/null)" = device ]; then
@@ -87,6 +88,7 @@ GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD, and run this again. Never commit the fi
 	set_option "$preset" gradle_build/use_gradle_build true
 	set_option "$preset" gradle_build/export_format 1
 	set_option "$preset" version/code "$code"
+	set_option "$preset" package/name "\"$ICON_NAME\""
 	export_game release "$preset" "$file" --install-android-build-template
 	say "$file (version code $code)"
 }

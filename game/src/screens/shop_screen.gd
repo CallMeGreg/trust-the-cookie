@@ -31,7 +31,7 @@ func mood() -> String:
 func build() -> void:
 	run = App.run
 	s = run.s
-	_bar.add_action(GameButton.Glyph.new("pause", "Pause"))
+	_bar.add_action(GameButton.Glyph.new("pause", "Pause", true))
 	_bar.action.pressed.connect(func() -> void: main.open_sheet(PauseSheet.new()))
 	_bar.add_pill(Pill.new("", Style.GOLD, Color("2a1409"), 16.0))
 	add_child(_bar)

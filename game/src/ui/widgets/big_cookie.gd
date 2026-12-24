@@ -1,10 +1,12 @@
 class_name BigCookie
 extends Control
-## A sealed cookie you break yourself: hold it, or drag across it. It strains, then goes.
+## A sealed cookie you break yourself: hold it, or slash across it. It strains, then goes. A tap is never enough, whatever the
+## settings say about speed and motion.
 
 signal broken
 
 const NEEDED := 0.55  # seconds of holding
+const SLASH := 0.4  # how much of its width a finger has to cross
 const LOOKS: PackedStringArray = ["cookie_a", "cookie_rare", "cookie_ancient"]
 const CRUMBS: PackedStringArray = ["crumbs", "crumbs_rare", "crumbs_ancient"]
 
@@ -20,15 +22,15 @@ var _crumbs := Crumbs.new()
 var _embers := Embers.new()
 var _strain := 0.0
 var _held := false
+var _finger := Vector2.INF  # where it is while it is down
 var _open := 0.0
-var _from := Vector2.ZERO
 
 
 func _init(rarity_: int) -> void:
 	rarity = rarity_
 	mouse_filter = MOUSE_FILTER_STOP
 	focus_mode = FOCUS_ALL
-	accessibility_name = "%s cookie. Hold to crack." % Content.RARITY_NAMES[rarity]
+	accessibility_name = "%s cookie. Hold to crack it open." % Content.RARITY_NAMES[rarity]
 	var look := LOOKS[rarity]
 	_whole.texture = Style.texture("sprites/%s.png" % look)
 	_shadow.texture = Style.texture("sprites/%s_shadow.png" % look)
@@ -45,7 +47,10 @@ func _init(rarity_: int) -> void:
 	_right.visible = false
 	set_process(false)
 	resized.connect(_place)
-	tree_exiting.connect(_let_go)
+	tree_exiting.connect(_hold.bind(false))
+	focus_exited.connect(func() -> void:
+		if _finger == Vector2.INF:
+			_hold(false))  # a key that is let go now is not heard here
 
 
 func _place() -> void:
@@ -82,54 +87,91 @@ func _pose(e: float) -> void:
 	_slip.offset_transform_scale = Vector2.ONE * (0.4 + 0.6 * e)
 
 
+## A slash seldom begins on the cookie itself, so the bare table around it listens too.
+func _has_point(_point: Vector2) -> bool:
+	return true
+
+
 func _gui_input(event: InputEvent) -> void:
 	if is_broken:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			_held = true
-			_from = event.position
-			set_process(true)
-			if App.settings.fast() or Juice.calm():
-				snap()
-			else:
-				Sfx.squeeze(true)
+			_finger = event.position
+			_hold(Rect2(Vector2.ZERO, size).has_point(event.position))
 		else:
-			_let_go()
+			if not event.canceled:  # a call or a system gesture ends a touch in the corner of the screen
+				_cut(event.position)  # a quick slash can end further on than it was last seen
+			_finger = Vector2.INF
+			_hold(false)
 		accept_event()
-	elif event is InputEventMouseMotion and _held:
-		_strain = maxf(_strain, clampf(event.position.distance_to(_from) / (size.x * 0.38), 0.0, 1.0))
-		if _strain >= 1.0:
-			snap()
+	elif event is InputEventMouseMotion and _finger != Vector2.INF:
+		_cut(event.position)
 		accept_event()
-	elif event.is_action_pressed("ui_accept"):
+	elif event.is_action("ui_accept"):
+		if not event.is_echo():
+			_hold(event.is_pressed())
+		accept_event()
+
+
+## A key that was pressed while nothing had focus. The cookie takes the focus, to hear when it is let go.
+func hold_key() -> void:
+	grab_focus()
+	_hold(true)
+
+
+func _hold(on: bool) -> void:
+	if on != _held:
+		_held = on
+		Sfx.squeeze(on)
+		set_process(true)
+
+
+## Only the part of the way that crosses the cookie counts.
+func _cut(to: Vector2) -> void:
+	if _finger == Vector2.INF or _finger == to:
+		return
+	var r := _whole.get_rect()
+	var corners := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	var crossed := 0.0
+	for part in Geometry2D.intersect_polyline_with_polygon([_finger, to], corners):
+		crossed += part[0].distance_to(part[-1])
+	_finger = to
+	if crossed > 0.0:
+		set_process(true)
+		_tighten(crossed / (r.size.x * SLASH))
+
+
+func _tighten(by: float) -> void:
+	var before := _strain
+	_strain += by
+	if _strain >= 1.0:
 		snap()
-		accept_event()
-
-
-func _let_go() -> void:
-	if _held:
-		_held = false
-		Sfx.squeeze(false)
+	elif int(_strain * 12.0) != int(before * 12.0):
+		Haptics.tap(Haptics.Tap.SELECT)
 
 
 func _process(delta: float) -> void:
-	_strain = clampf(_strain + (delta / NEEDED if _held else -delta * 3.0), 0.0, 1.0)
+	if _held:
+		_tighten(delta / NEEDED)
+	elif _finger == Vector2.INF:
+		_strain = maxf(_strain - delta * 3.0, 0.0)
+	if is_broken:
+		return
 	var shake := _strain * _strain
-	_whole.offset_transform_rotation = sin(Time.get_ticks_msec() * 0.06) * 0.035 * shake
-	_whole.offset_transform_scale = Vector2(1.0 + 0.05 * shake, 1.0 - 0.06 * shake)
-	_glow.modulate.a = shake * 0.4
-	if _held and int(_strain * 12.0) != int((_strain - delta / NEEDED) * 12.0):
-		Haptics.tap(Haptics.Tap.SELECT)
-	if _strain >= 1.0:
-		snap()
-	elif _strain <= 0.0 and not _held:
+	if Juice.calm():
+		_glow.modulate.a = shake * 0.8
+	else:
+		_glow.modulate.a = shake * 0.4
+		_whole.offset_transform_rotation = sin(Time.get_ticks_msec() * 0.06) * 0.035 * shake
+		_whole.offset_transform_scale = Vector2(1.0 + 0.05 * shake, 1.0 - 0.06 * shake)
+	if _strain <= 0.0 and not _held:
 		set_process(false)
 
 
 func _part() -> void:
 	is_broken = true
-	_let_go()
+	_hold(false)
 	set_process(false)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	focus_mode = FOCUS_NONE
