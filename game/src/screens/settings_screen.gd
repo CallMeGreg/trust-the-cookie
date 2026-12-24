@@ -17,7 +17,7 @@ func build() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	Style.dress_scroll(_scroll)
 	_body.add_theme_constant_override("separation", 0)
-	_body.size_flags_horizontal = SIZE_EXPAND_FILL
+	_body.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	_scroll.add_child(_body)
 	for c: Control in [_bar, _scroll]:
 		add_child(c)
@@ -64,8 +64,8 @@ func arrange() -> void:
 	var x := area.position.x + (area.size.x - w) / 2.0
 	var y := area.position.y
 	put(_bar, x, y, w, 34)
-	put(_scroll, x, y + 46.0, w, area.end.y - y - 46.0)
-	_body.custom_minimum_size.x = w - 10.0
+	put(_scroll, x, y + 46.0, w + Style.SCROLL_GUTTER, area.end.y - y - 46.0)
+	_body.custom_minimum_size.x = w
 
 
 func keep() -> Dictionary:

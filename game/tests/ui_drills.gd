@@ -805,6 +805,31 @@ func drill_the_header_of_the_table_has_room() -> void:
 	App.settings.values.text_size = 0
 
 
+## A list that is too long for the screen brings a bar, and that must not lie on anything in the list.
+func drill_scroll_bars_have_a_place_of_their_own() -> void:
+	(view as SubViewport).size = Vector2i(750, 1334)
+	App.settings.values.text_size = 2
+	for scene: String in ["settings", "journal", "journal_numbers", "shop", "glossary", "patterns"]:
+		await _stage(scene)
+		if scene == "settings":
+			main.screen._add("Haptics", "", main.screen.get_script().Toggle.new("haptics"))  # what only a phone and Cookie Test have
+			main.screen._body.add_child(main.screen._playtest_block())
+			await _settle()
+		var bars := 0
+		for list: ScrollContainer in main.find_children("*", "ScrollContainer", true, false):
+			var bar := list.get_v_scroll_bar()
+			if not bar.is_visible_in_tree():
+				continue
+			bars += 1
+			_expect(main.get_global_rect().encloses(bar.get_global_rect()), "%s: the scroll bar leaves the screen" % scene)
+			for c: Control in list.get_child(0).find_children("*", "Control", true, false):
+				if c.is_visible_in_tree() and c.get_global_rect().intersects(bar.get_global_rect()):
+					problems.append("%s: the scroll bar lies on %s" % [scene, c.accessibility_name if c.accessibility_name != "" else str(c.name)])
+					break
+		_expect(bars > 0, "%s: the drill found nothing to scroll" % scene)
+	App.settings.values.text_size = 0
+
+
 func drill_every_fortune_can_be_read() -> void:
 	var all := range(Content.fortunes.size())
 	for text in 3:

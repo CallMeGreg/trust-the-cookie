@@ -35,7 +35,7 @@ func _init() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_card.add_child(_scroll)
 	Style.dress_scroll(_scroll)
-	body.size_flags_horizontal = SIZE_SHRINK_BEGIN  # the scrollbar gets a gutter of its own, outside the text
+	body.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	body.add_theme_constant_override("separation", 10)
 	_scroll.add_child(body)
 	footer.add_theme_constant_override("separation", 10)
@@ -119,7 +119,7 @@ func arrange() -> void:
 			_card.position = Vector2(size.x - width, 0) if main.wide else Vector2((size.x - width) / 2.0, size.y - height)
 	_head.position.y += top_inset
 	_scroll.position = Vector2(pad, pad + head + top_inset)
-	_scroll.size = Vector2(inner + 12.0, minf(content, height - fixed - top_inset))
+	_scroll.size = Vector2(inner + Style.SCROLL_GUTTER, minf(content, height - fixed - top_inset))
 	footer.position = Vector2(pad, _scroll.position.y + _scroll.size.y + 14.0)
 	footer.size.y = foot
 	var style := Style.box(Color("26110b"), Style.HAIRLINE, 1.0, 20.0)
