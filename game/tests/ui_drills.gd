@@ -203,6 +203,57 @@ func drill_a_second_tap_never_spends() -> void:
 		_expect(main.screen_name == scene and main.screen._chosen == -1, "%s: tapping the slip again took it" % scene)
 
 
+# --- Sealed cookies ---------------------------------------------------------------------------------------------------
+
+## Opening one is worth the wait. No option may turn the hold into a tap.
+func drill_a_sealed_cookie_takes_a_hold_or_a_slash() -> void:
+	for option: Array in [["speed", Settings.Speed.CALM], ["speed", Settings.Speed.NORMAL], ["speed", Settings.Speed.FAST], ["reduce_motion", true]]:
+		var usual: Variant = App.settings.values[option[0]]
+		App.settings.values[option[0]] = option[1]
+		for wide: bool in [false, true]:
+			(view as SubViewport).size = TABLET if wide else PHONE
+			await _stage("slips_sealed")
+			var shell: Rect2 = main.screen._cookie._whole.get_global_rect()
+			var middle := shell.get_center()
+			for c: Array in [
+					["a tap", false, func() -> void: await tap(middle)],
+					["a slow tap", false, func() -> void: await tap(middle, 15)],
+					["hammering", false, func() -> void: await _hammer(middle)],
+					["a nudge", false, func() -> void: await drag(middle, middle + Vector2(40, 10))],
+					["a slash that misses", false, func() -> void: await drag(Vector2(2, shell.end.y + 20.0), Vector2(main.units.x - 2.0, shell.end.y + 20.0))],
+					["holding the table beside it", false, func() -> void: await tap(Vector2(4, main.units.y - 4.0), 60)],
+					["an interrupted touch", false, func() -> void: await _interrupted(middle)],
+					["a key", false, func() -> void: await press_key(KEY_ENTER)],
+					["a hold", true, func() -> void: await tap(middle, 40)],
+					["a held key", true, func() -> void: await press_key(KEY_ENTER, 40)],
+					["a slash", true, func() -> void: await drag(shell.position + shell.size * 0.2, shell.position + shell.size * 0.8)],
+					["a slash from the edge", true, func() -> void: await drag(Vector2(2, middle.y + 60.0), Vector2(main.units.x - 2.0, middle.y - 60.0))]]:
+				await _stage("slips_sealed")
+				await c[2].call()
+				await _settle()
+				_expect(main.screen._cookie.is_broken == c[1], "%s %s it, %s, %s %s" % [c[0], "did not open" if c[1] else "opened", "wide" if wide else "tall", option[0], option[1]])
+		App.settings.values[option[0]] = usual
+
+
+## What iOS sends when a call comes in or the notifications are pulled down.
+func _interrupted(at: Vector2) -> void:
+	point(at, true)
+	await frames(3)
+	var e := InputEventMouseButton.new()
+	e.device = InputEvent.DEVICE_ID_EMULATION
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.canceled = true
+	e.position = Vector2(-1, -1)
+	e.global_position = e.position
+	view.push_input(e)
+
+
+func _hammer(at: Vector2) -> void:
+	for i in 12:
+		await tap(at, 4)
+		await frames(4)
+
+
 # --- Dragging ---------------------------------------------------------------------------------------------------------
 
 func drill_a_dragged_fortune_bumps_the_others() -> void:

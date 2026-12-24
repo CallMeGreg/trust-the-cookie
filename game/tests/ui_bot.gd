@@ -218,12 +218,13 @@ func _press_pad() -> void:
 	if button == JOY_BUTTON_A and focus is GameButton and focus.title.text in ["Give up this run", "Give up", "Start over", "Save and quit to title"] and (rng.below(20) > 0 or idle > 20):
 		button = JOY_BUTTON_DPAD_UP
 	last_action = "pad %d on %s" % [button, main.screen_name]
+	var sealed: bool = main.screen_name == "slips" and main.sheet == null and not main.screen._cookie.is_broken
 	for down: bool in [true, false]:
 		var e := InputEventJoypadButton.new()
 		e.button_index = button as JoyButton
 		e.pressed = down
 		view.push_input(e)
-		await frames(1 + rng.below(3))
+		await frames(40 if sealed and down else 1 + rng.below(3))
 
 
 ## What can be pressed right now, as [control, name, whether it leads on]. With `all`, also what the bot itself seldom presses.

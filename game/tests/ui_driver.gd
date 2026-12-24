@@ -111,14 +111,14 @@ func drag(from: Vector2, to: Vector2, meanwhile := Callable()) -> void:
 	point(to, false)
 
 
-func press_key(code: Key) -> void:
+func press_key(code: Key, hold := 1) -> void:
 	for down: bool in [true, false]:
 		var e := InputEventKey.new()
 		e.keycode = code
 		e.physical_keycode = code
 		e.pressed = down
 		view.push_input(e)
-		await frames(1)
+		await frames(hold if down else 1)
 
 
 func px(at: Vector2) -> Vector2:
